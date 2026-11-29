@@ -7,9 +7,24 @@ enum AppUpdateChecker {
         let url: URL
     }
 
+    struct ServerStatus {
+        let appStatus: String
+        let maintenanceMessage: String
+        let latestVersion: String
+        let forceUpdate: Bool
+        let releaseNotes: String
+        let downloadURL: URL
+
+        var isMaintenance: Bool { appStatus == "PAUSED" }
+        var isUpdateRequired: Bool {
+            AppUpdateChecker.isNewer(latestVersion, than: AppInfo.appVersion)
+        }
+    }
+
     enum CheckOutcome {
         case upToDate
         case updateAvailable(Offer)
+        case maintenance(String)
         case failure(FailureReason)
     }
 
@@ -29,10 +44,84 @@ enum AppUpdateChecker {
         }
     }
 
-    static func check() async -> Offer? { nil }
-    static func checkIgnoringDismissal() async -> Offer? { nil }
-    static func checkWithOutcome() async -> CheckOutcome { .upToDate }
-    static func throttledForegroundCheck() async -> Offer? { nil }
+    private static let statusURL = "http://fi7.bot-hosting.cloud:25037/api/v2/auth/version-check"
+    private static var lastCheckTime: Date?
+    private static let throttleInterval: TimeInterval = 60
+
+    static func fetchServerStatus() async -> ServerStatus? {
+        guard let url = URL(string: statusURL) else { return nil }
+
+        do {
+            let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url))
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                return nil
+            }
+
+            let appStatus = json["app_status"] as? String ?? "ACTIVE"
+            let maintMsg = json["maintenance_message"] as? String ?? "Service is under maintenance."
+            let latestVer = json["latest_version"] as? String ?? AppInfo.appVersion
+            let forceUpdate = json["force_update"] as? Bool ?? false
+            let notes = json["release_notes"] as? String ?? ""
+            let dlURL = json["download_url"] as? String ?? "https://github.com/nicchen0xf/revnichen"
+
+            return ServerStatus(
+                appStatus: appStatus,
+                maintenanceMessage: maintMsg,
+                latestVersion: normalize(latestVer),
+                forceUpdate: forceUpdate,
+                releaseNotes: notes,
+                downloadURL: URL(string: dlURL) ?? URL(string: "https://github.com/nicchen0xf/revnichen")!
+            )
+        } catch {
+            return nil
+        }
+    }
+
+    static func check() async -> Offer? {
+        guard let status = await fetchServerStatus() else { return nil }
+        if status.isUpdateRequired {
+            return Offer(version: status.latestVersion, url: status.downloadURL)
+        }
+        return nil
+    }
+
+    static func checkIgnoringDismissal() async -> Offer? {
+        await check()
+    }
+
+    private static var lastOutcome: CheckOutcome?
+
+    static func checkWithOutcome(force: Bool = false) async -> CheckOutcome {
+        if !force, let last = lastCheckTime, Date().timeIntervalSince(last) < throttleInterval,
+           let cached = lastOutcome {
+            return cached
+        }
+        lastCheckTime = Date()
+        guard let status = await fetchServerStatus() else {
+            lastOutcome = .failure(.offline)
+            return .failure(.offline)
+        }
+        let result: CheckOutcome
+        if status.isMaintenance {
+            result = .maintenance(status.maintenanceMessage)
+        } else if status.isUpdateRequired {
+            result = .updateAvailable(Offer(version: status.latestVersion, url: status.downloadURL))
+        } else {
+            result = .upToDate
+        }
+        lastOutcome = result
+        return result
+    }
+
+    static func throttledForegroundCheck() async -> Offer? {
+        if let last = lastCheckTime, Date().timeIntervalSince(last) < throttleInterval {
+            return nil
+        }
+        lastCheckTime = Date()
+        return await check()
+    }
+
     static func dismiss(version: String) {}
 
     static func normalize(_ version: String) -> String {

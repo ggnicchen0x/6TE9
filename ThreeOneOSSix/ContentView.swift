@@ -14,6 +14,11 @@ struct ContentView: View {
     @StateObject private var scanCoordinator = ScanCoordinator()
     @EnvironmentObject private var appState: AppState
     @State private var isLoggedIn = ByteAuthService.shared.isLoggedIn
+    @State private var showUpdateAlert = false
+    @State private var showMaintenanceAlert = false
+    @State private var alertUpdateVersion = ""
+    @State private var alertDownloadURL: URL?
+    @State private var alertMaintenanceMessage = ""
 
     init() {
 #if targetEnvironment(simulator)
@@ -63,6 +68,7 @@ struct ContentView: View {
         }
         .onAppear {
             tabNavigation.reconcileSelection(with: featureVisibility)
+            appState.checkForUpdates()
 #if !targetEnvironment(simulator)
             if SandboxAccess.needsWorseQuery, SandboxAccess.appGroup == nil {
                 showAppGroupAlert = true
@@ -95,8 +101,48 @@ struct ContentView: View {
             isLoggedIn = false
             tabNavigation.reconcileSelection(with: featureVisibility)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .byteUpdateRequired)) { notif in
+            if let ver = notif.userInfo?["version"] as? String {
+                appState.updateRequiredVersion = ver
+                appState.updateDownloadURL = (notif.userInfo?["url"] as? String).flatMap(URL.init(string:))
+                appState.maintenanceMessage = nil
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .byteMaintenanceActive)) { notif in
+            if let msg = notif.userInfo?["message"] as? String {
+                appState.maintenanceMessage = msg
+                appState.updateRequiredVersion = nil
+            }
+        }
+        .onChange(of: appState.updateRequiredVersion) { ver in
+            if let ver = ver, !ver.isEmpty {
+                alertUpdateVersion = ver
+                alertDownloadURL = appState.updateDownloadURL
+                showUpdateAlert = true
+            }
+        }
+        .onChange(of: appState.maintenanceMessage) { msg in
+            if let msg = msg, !msg.isEmpty {
+                alertMaintenanceMessage = msg
+                showMaintenanceAlert = true
+            }
+        }
         .onChange(of: isLoggedIn) { _ in
             tabNavigation.reconcileSelection(with: featureVisibility)
+        }
+        .alert("Update Required", isPresented: $showUpdateAlert) {
+            Button("Update") {
+                if let url = alertDownloadURL {
+                    UIApplication.shared.open(url)
+                }
+            }
+        } message: {
+            Text("New version detected v\(alertUpdateVersion)\n\nPlease update the application to the latest version.")
+        }
+        .alert("Maintenance", isPresented: $showMaintenanceAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(alertMaintenanceMessage)
         }
         .patchStorePresentation(patchStore)
         .repositoryStorePresentation(repositoryStore, patchStore: patchStore)

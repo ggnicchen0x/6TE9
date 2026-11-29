@@ -40,6 +40,9 @@ struct CompassHomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
+                    if let msg = appState.maintenanceMessage {
+                        maintenanceBanner(msg)
+                    }
                     if let offer = appState.updateOffer {
                         updateBanner(offer)
                     }
@@ -68,7 +71,7 @@ struct CompassHomeView: View {
             )
             .navigationTitle("Home")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear { appState.checkForUpdates() }
+            .onAppear { }
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarBackground(Color(white: 0.06), for: .navigationBar)
             .toolbar {
@@ -220,6 +223,41 @@ struct CompassHomeView: View {
                 }
             )
         }
+    }
+
+    private func maintenanceBanner(_ message: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "wrench.and.screwdriver.fill")
+                .font(.title3)
+                .foregroundStyle(.white)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Maintenance Mode")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.white)
+                Text(message)
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .lineLimit(3)
+            }
+
+            Spacer()
+        }
+        .padding(14)
+        .background(
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.orange, Color.orange.opacity(0.7)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.15), lineWidth: 0.5)
+            }
+        )
     }
 
     private var appVersion: String { AppInfo.appVersion }

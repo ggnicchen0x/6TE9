@@ -136,10 +136,30 @@ struct ThreeOneOSSixApp: App {
                 appState.detectSupport()
                 migrationTaskCenter.refreshPendingResumes()
                 importSharedConfigPackages()
+                if ByteAuthService.shared.isLoggedIn {
+                    if ByteAuthService.shared.isExpired {
+                        ByteAuthService.shared.logout()
+                        NotificationCenter.default.post(name: .byteDidLogout, object: nil, userInfo: ["reason": "Your license has expired."])
+                    } else {
+                        ByteAuthService.shared.startHeartbeat()
+                    }
+                }
             }
             .onChange(of: scenePhase) { phase in
-                guard phase == .active else { return }
-                appState.detectSupport()
+                if phase == .active {
+                    appState.detectSupport()
+                    appState.checkForUpdates()
+                    if ByteAuthService.shared.isLoggedIn {
+                        if ByteAuthService.shared.isExpired {
+                            ByteAuthService.shared.logout()
+                            NotificationCenter.default.post(name: .byteDidLogout, object: nil, userInfo: ["reason": "Your license has expired."])
+                        } else {
+                            ByteAuthService.shared.startHeartbeat()
+                        }
+                    }
+                } else if phase == .background {
+                    ByteAuthService.shared.stopHeartbeat()
+                }
             }
             .preferredColorScheme(.dark)
             .onOpenURL { url in
@@ -176,6 +196,9 @@ class AppState: ObservableObject {
     @Published var exploitStatus: ExploitStatus = .notStarted
     @Published var unsupportedMessage: String?
     @Published var updateOffer: AppUpdateChecker.Offer?
+    @Published var maintenanceMessage: String?
+    @Published var updateRequiredVersion: String?
+    @Published var updateDownloadURL: URL?
 
     /// Same storage key as the `@AppStorage` in `ThreeOneOSSixApp`. AppState
     /// is a plain class, so it cannot read the struct's property directly —
@@ -279,10 +302,26 @@ class AppState: ObservableObject {
 
     func checkForUpdates() {
         Task {
-            let offer = await AppUpdateChecker.throttledForegroundCheck()
+            let outcome = await AppUpdateChecker.checkWithOutcome()
             await MainActor.run {
                 withAnimation(.easeInOut(duration: 0.25)) {
-                    updateOffer = offer
+                    switch outcome {
+                    case .updateAvailable(let offer):
+                        updateOffer = offer
+                        updateRequiredVersion = offer.version
+                        updateDownloadURL = offer.url
+                        maintenanceMessage = nil
+                    case .maintenance(let msg):
+                        maintenanceMessage = msg
+                        updateOffer = nil
+                        updateRequiredVersion = nil
+                    case .upToDate:
+                        updateOffer = nil
+                        updateRequiredVersion = nil
+                        maintenanceMessage = nil
+                    case .failure:
+                        break
+                    }
                 }
             }
         }

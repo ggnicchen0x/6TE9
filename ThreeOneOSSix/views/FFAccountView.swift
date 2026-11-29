@@ -18,8 +18,13 @@ struct FFAccountView: View {
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var showPhotoPicker = false
     @State private var glowRotation: Double = 0
+    @State private var remainingText: String = ""
+    @State private var expiryColor: Color = AppTheme.statusGreen
+    @State private var showExpiredAlert = false
+    @State private var expiredReason: String?
     @AppStorage("selectedGame") private var selectedGame = FFGameVariant.ffth.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let countdownTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     let onOpenSettings: () -> Void
     let onLaunchGame: () -> Void
 
@@ -63,11 +68,29 @@ struct FFAccountView: View {
                 withAnimation(.easeInOut(duration: 0.3)) {
                     isLoggedIn = true
                 }
+                updateRemainingText()
+                ByteAuthService.shared.startHeartbeat()
             }
-            .onReceive(NotificationCenter.default.publisher(for: .byteDidLogout)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .byteDidLogout)) { notification in
                 withAnimation(.easeInOut(duration: 0.3)) {
                     isLoggedIn = false
                 }
+                if let reason = notification.userInfo?["reason"] as? String {
+                    expiredReason = reason
+                    showExpiredAlert = true
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .byteExpiryUpdated)) { _ in
+                updateRemainingText()
+            }
+            .onReceive(countdownTimer) { _ in
+                guard isLoggedIn else { return }
+                updateRemainingText()
+            }
+            .alert("Session Expired", isPresented: $showExpiredAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(expiredReason ?? "Your license has expired. Please renew.")
             }
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -403,8 +426,8 @@ struct FFAccountView: View {
             Divider().overlay(Color(white: 0.15))
             if ByteAuthService.shared.isLifetime {
                 infoRow(label: language.text("account.expiry"), value: language.text("account.lifetime"), valueColor: AppTheme.statusGreen)
-            } else if let days = ByteAuthService.shared.daysRemaining {
-                infoRow(label: language.text("account.expiry"), value: language.text("account.days", days), valueColor: days > 7 ? AppTheme.statusGreen : .orange)
+            } else if !remainingText.isEmpty {
+                infoRow(label: language.text("account.expiry"), value: remainingText, valueColor: expiryColor)
             } else {
                 infoRow(label: language.text("account.expiry"), value: language.text("account.active"), valueColor: AppTheme.statusGreen)
             }
@@ -418,6 +441,35 @@ struct FFAccountView: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.04), lineWidth: 0.5)
         )
+        .onAppear {
+            updateRemainingText()
+        }
+    }
+
+    private func updateRemainingText() {
+        guard !ByteAuthService.shared.isLifetime else {
+            remainingText = ""
+            expiryColor = AppTheme.statusGreen
+            return
+        }
+        guard let seconds = ByteAuthService.shared.remainingSeconds else {
+            remainingText = ""
+            expiryColor = AppTheme.statusGreen
+            return
+        }
+        if seconds <= 0 {
+            remainingText = "Expired"
+            expiryColor = .red
+            return
+        }
+        remainingText = ByteAuthService.formatRemaining(seconds)
+        if seconds < 300 {
+            expiryColor = .red
+        } else if seconds < 3600 {
+            expiryColor = .orange
+        } else {
+            expiryColor = AppTheme.statusGreen
+        }
     }
 
     // MARK: - Game Selection
@@ -672,6 +724,7 @@ struct FFAccountView: View {
                     withAnimation(.easeInOut(duration: 0.3)) {
                         isLoggedIn = true
                     }
+                    updateRemainingText()
                     if ByteAuthService.shared.userName == nil {
                         nameInput = ""
                         showNamePrompt = true
