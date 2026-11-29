@@ -104,21 +104,24 @@ struct FeatureVisibility: Equatable {
     let wallpapersSupported: Bool
     let developerModeEnabled: Bool
     let isLoggedIn: Bool
+    let isMaintenanceActive: Bool
 
     init(
         selectedSections: [AppSection],
         wallpapersSupported: Bool,
         developerModeEnabled: Bool,
-        isLoggedIn: Bool = false
+        isLoggedIn: Bool = false,
+        isMaintenanceActive: Bool = false
     ) {
         self.selectedSections = selectedSections
         self.wallpapersSupported = wallpapersSupported
         self.developerModeEnabled = developerModeEnabled
         self.isLoggedIn = isLoggedIn
+        self.isMaintenanceActive = isMaintenanceActive
     }
 
     var visibleSections: [AppSection] {
-        if isLoggedIn {
+        if isLoggedIn && !isMaintenanceActive {
             return [.home, .cheats, .account, .support]
         }
         return [.home, .account, .support]

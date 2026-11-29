@@ -126,6 +126,7 @@ struct ContentView: View {
                 alertMaintenanceMessage = msg
                 showMaintenanceAlert = true
             }
+            tabNavigation.reconcileSelection(with: featureVisibility)
         }
         .onChange(of: isLoggedIn) { _ in
             tabNavigation.reconcileSelection(with: featureVisibility)
@@ -270,7 +271,8 @@ struct ContentView: View {
                 major: AppInfo.versionTuple.major
             ),
             developerModeEnabled: true,
-            isLoggedIn: isLoggedIn
+            isLoggedIn: isLoggedIn,
+            isMaintenanceActive: appState.maintenanceMessage != nil
         )
     }
 
