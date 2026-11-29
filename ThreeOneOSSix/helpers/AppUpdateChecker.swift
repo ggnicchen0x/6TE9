@@ -17,7 +17,8 @@ enum AppUpdateChecker {
 
         var isMaintenance: Bool { appStatus == "PAUSED" }
         var isUpdateRequired: Bool {
-            AppUpdateChecker.isNewer(latestVersion, than: AppInfo.appVersion)
+            let local = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+            return AppUpdateChecker.isNewer(latestVersion, than: local)
         }
     }
 
@@ -60,7 +61,8 @@ enum AppUpdateChecker {
 
             let appStatus = json["app_status"] as? String ?? "ACTIVE"
             let maintMsg = json["maintenance_message"] as? String ?? "Service is under maintenance."
-            let latestVer = json["latest_version"] as? String ?? AppInfo.appVersion
+            let localVer = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+            let latestVer = json["latest_version"] as? String ?? localVer
             let forceUpdate = json["force_update"] as? Bool ?? false
             let notes = json["release_notes"] as? String ?? ""
             let dlURL = json["download_url"] as? String ?? "https://github.com/nicchen0xf/revnichen"

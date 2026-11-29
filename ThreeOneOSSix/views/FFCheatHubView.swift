@@ -140,14 +140,22 @@ struct FFCheatHubView: View {
                 }
             }
             .task {
-                guard !catalogLoaded else { return }
-                catalogLoading = true
-                await FFPatchCatalog.loadCatalogIfNeeded()
-                catalogLoading = false
-                catalogLoaded = true
-                isSafe = CloudPatchService.shared.isSafe
-                refreshActiveState()
-                prefetchVisiblePatches()
+                if !catalogLoaded {
+                    catalogLoading = true
+                    await FFPatchCatalog.loadCatalogIfNeeded()
+                    catalogLoading = false
+                    catalogLoaded = true
+                    isSafe = CloudPatchService.shared.isSafe
+                    refreshActiveState()
+                    prefetchVisiblePatches()
+                } else {
+                    Task {
+                        await FFPatchCatalog.refreshCatalog()
+                        isSafe = CloudPatchService.shared.isSafe
+                        refreshActiveState()
+                        prefetchVisiblePatches()
+                    }
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -486,22 +494,42 @@ struct FFCheatHubView: View {
         guard !isBusy else { return }
         isBusy = true
         busyEntryID = entry.id
+        let totalStart = CFAbsoluteTimeGetCurrent()
+        log("patch: applying \(entry.featureID) (\(entry.variant.shortName))...")
         Task.detached(priority: .userInitiated) {
             do {
+                log("patch: [\(entry.featureID)] fetching patch data...")
+                let fetchStart = CFAbsoluteTimeGetCurrent()
                 let data = try await FFPatchCatalog.patchData(for: entry)
+                let fetchMs = Int((CFAbsoluteTimeGetCurrent() - fetchStart) * 1000)
+                log("patch: [\(entry.featureID)] fetched \(data.count) bytes (\(fetchMs)ms)")
+
+                log("patch: [\(entry.featureID)] decoding package...")
+                let decodeStart = CFAbsoluteTimeGetCurrent()
                 let decoded = try PatchPackageCodec.decode(data, password: nil)
+                let decodeMs = Int((CFAbsoluteTimeGetCurrent() - decodeStart) * 1000)
+                log("patch: [\(entry.featureID)] decoded — \(decoded.project.rules.count) rules, \(decoded.project.directories.count) dirs (\(decodeMs)ms)")
+
                 await MainActor.run {
                     saveProjectMapping(featureID: entry.featureID, projectID: decoded.project.id)
                 }
+
+                log("patch: [\(entry.featureID)] writing to device...")
+                let applyStart = CFAbsoluteTimeGetCurrent()
                 let receipt: PatchTransactionReceipt
                 do {
                     receipt = try DevicePatchService.apply(project: decoded.project)
                 } catch PatchPackageError.projectAlreadyApplied {
+                    log("patch: [\(entry.featureID)] already applied, restoring then reapplying...")
                     if let existing = DevicePatchService.latestReceipt(projectID: decoded.project.id) {
                         try DevicePatchService.restore(receipt: existing)
                     }
                     receipt = try DevicePatchService.apply(project: decoded.project)
                 }
+                let applyMs = Int((CFAbsoluteTimeGetCurrent() - applyStart) * 1000)
+                let totalMs = Int((CFAbsoluteTimeGetCurrent() - totalStart) * 1000)
+                log("patch: [\(entry.featureID)] applied successfully — write \(applyMs)ms, total \(totalMs)ms")
+
                 await MainActor.run {
                     withAnimation(.easeInOut(duration: 0.25)) {
                         activePatches[entry.id] = receipt
@@ -510,6 +538,8 @@ struct FFCheatHubView: View {
                     }
                 }
             } catch {
+                let totalMs = Int((CFAbsoluteTimeGetCurrent() - totalStart) * 1000)
+                log("patch: [\(entry.featureID)] FAILED — \(error.localizedDescription) (\(totalMs)ms)")
                 await MainActor.run {
                     isBusy = false
                     busyEntryID = nil
@@ -528,9 +558,13 @@ struct FFCheatHubView: View {
         guard let receipt else { return }
         isBusy = true
         busyEntryID = entry.id
+        log("patch: reverting \(entry.featureID)...")
+        let start = CFAbsoluteTimeGetCurrent()
         Task.detached(priority: .userInitiated) {
             do {
                 try DevicePatchService.restore(receipt: receipt, allowChangedTargets: true)
+                let elapsed = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
+                log("patch: [\(entry.featureID)] reverted successfully (\(elapsed)ms)")
                 await MainActor.run {
                     withAnimation(.easeInOut(duration: 0.25)) {
                         activePatches.removeValue(forKey: entry.id)
@@ -539,6 +573,8 @@ struct FFCheatHubView: View {
                     }
                 }
             } catch {
+                let elapsed = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
+                log("patch: [\(entry.featureID)] revert FAILED — \(error.localizedDescription) (\(elapsed)ms)")
                 await MainActor.run {
                     isBusy = false
                     busyEntryID = nil
@@ -552,17 +588,35 @@ struct FFCheatHubView: View {
     }
 
     private func prefetchVisiblePatches() {
-        let entries = Array(filteredEntries.prefix(6))
+        let entries = filteredEntries
         guard !entries.isEmpty, ByteAuthService.shared.isLoggedIn else { return }
-        Task.detached(priority: .utility) {
-            await withTaskGroup(of: Void.self) { group in
-                for entry in entries {
-                    if CloudPatchService.shared.cachedPatchData(featureID: entry.featureID) != nil { continue }
+        let uncached = entries.filter {
+            CloudPatchService.shared.cachedPatchData(featureID: $0.featureID) == nil
+        }
+        if uncached.isEmpty {
+            log("patch: all \(entries.count) visible patches cached")
+            return
+        }
+        log("patch: prefetching \(uncached.count)/\(entries.count) visible patches...")
+        Task.detached(priority: .userInitiated) {
+            let start = CFAbsoluteTimeGetCurrent()
+            var fetched = 0
+            await withTaskGroup(of: Bool.self) { group in
+                for entry in uncached {
                     group.addTask {
-                        _ = try? await FFPatchCatalog.patchData(for: entry)
+                        do {
+                            _ = try await FFPatchCatalog.patchData(for: entry)
+                            return true
+                        } catch {
+                            log("patch: prefetch \(entry.featureID) failed — \(error.localizedDescription)")
+                            return false
+                        }
                     }
                 }
+                for await ok in group where ok { fetched += 1 }
             }
+            let elapsed = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
+            log("patch: prefetch done — \(fetched)/\(uncached.count) fetched (\(elapsed)ms)")
         }
     }
 }

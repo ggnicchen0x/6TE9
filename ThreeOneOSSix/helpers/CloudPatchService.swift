@@ -71,7 +71,7 @@ final class CloudPatchService {
         config.timeoutIntervalForResource = 60
         config.httpAdditionalHeaders = ["Accept-Encoding": "gzip, deflate"]
         config.urlCache = URLCache(memoryCapacity: 4 * 1024 * 1024, diskCapacity: 0)
-        config.httpMaximumConnectionsPerHost = 4
+        config.httpMaximumConnectionsPerHost = 6
         config.waitsForConnectivity = true
         self.session = URLSession(configuration: config)
     }
@@ -86,7 +86,8 @@ final class CloudPatchService {
         if !forceRefresh,
            let cached = cachedCatalog,
            let fetchTime = catalogFetchTime,
-           Date().timeIntervalSince(fetchTime) < 300 {
+           Date().timeIntervalSince(fetchTime) < 120 {
+            log("cloud: catalog cache hit (\(cached.features.count) features, age \(Int(Date().timeIntervalSince(fetchTime)))s)")
             return cached.features
         }
 
@@ -94,21 +95,32 @@ final class CloudPatchService {
             throw CloudPatchError.invalidResponse
         }
 
+        log("cloud: fetching catalog from server...")
+        let start = CFAbsoluteTimeGetCurrent()
         let (data, response): (Data, URLResponse)
         do {
             (data, response) = try await session.data(for: URLRequest(url: url))
         } catch {
+            log("cloud: catalog fetch failed — \(error.localizedDescription)")
             throw CloudPatchError.networkError(error)
         }
 
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+        guard let http = response as? HTTPURLResponse else {
+            log("cloud: catalog fetch — invalid response")
             throw CloudPatchError.invalidResponse
+        }
+
+        guard http.statusCode == 200 else {
+            log("cloud: catalog fetch — HTTP \(http.statusCode)")
+            throw CloudPatchError.serverError(http.statusCode, parseErrorDetail(data))
         }
 
         let catalog = try JSONDecoder().decode(CloudCatalogResponse.self, from: data)
         cachedCatalog = catalog
         catalogFetchTime = Date()
         isSafe = catalog.safe_status ?? true
+        let elapsed = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
+        log("cloud: catalog loaded — \(catalog.features.count) features, \(data.count) bytes, \(elapsed)ms")
         return catalog.features
     }
 
@@ -116,10 +128,12 @@ final class CloudPatchService {
 
     func fetchPatch(featureID: String) async throws -> Data {
         if let cached = cachedPatchData(featureID: featureID) {
+            log("cloud: patch \(featureID) — cache hit (\(cached.count) bytes)")
             return cached
         }
 
         guard let token = ByteAuthService.shared.authToken else {
+            log("cloud: patch \(featureID) — not authenticated")
             throw CloudPatchError.notAuthenticated
         }
 
@@ -149,26 +163,35 @@ final class CloudPatchService {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
 
+        log("cloud: fetching patch \(featureID) from server...")
+        let start = CFAbsoluteTimeGetCurrent()
         let (data, response): (Data, URLResponse)
         do {
             (data, response) = try await session.data(for: request)
         } catch {
+            log("cloud: patch \(featureID) — network error: \(error.localizedDescription)")
             throw CloudPatchError.networkError(error)
         }
 
         guard let http = response as? HTTPURLResponse else {
+            log("cloud: patch \(featureID) — invalid response")
             throw CloudPatchError.invalidResponse
         }
+
+        let elapsed = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
 
         switch http.statusCode {
         case 200:
             break
         case 401:
+            log("cloud: patch \(featureID) — auth rejected (\(elapsed)ms)")
             throw CloudPatchError.notAuthenticated
         case 404:
+            log("cloud: patch \(featureID) — not found on server (\(elapsed)ms)")
             throw CloudPatchError.patchNotFound(featureID)
         default:
             let detail = parseErrorDetail(data)
+            log("cloud: patch \(featureID) — HTTP \(http.statusCode): \(detail ?? "no detail") (\(elapsed)ms)")
             throw CloudPatchError.serverError(http.statusCode, detail)
         }
 
@@ -177,15 +200,18 @@ final class CloudPatchService {
            let patchData = Data(base64Encoded: patchB64) {
             cachePatchData(featureID: featureID, data: patchData)
             evictCacheIfNeeded()
+            log("cloud: patch \(featureID) — downloaded \(patchData.count) bytes (\(elapsed)ms)")
             return patchData
         }
 
         if data.count > 16 {
             cachePatchData(featureID: featureID, data: data)
             evictCacheIfNeeded()
+            log("cloud: patch \(featureID) — downloaded raw \(data.count) bytes (\(elapsed)ms)")
             return data
         }
 
+        log("cloud: patch \(featureID) — empty response (\(elapsed)ms)")
         throw CloudPatchError.patchNotFound(featureID)
     }
 
@@ -238,6 +264,7 @@ final class CloudPatchService {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         cachedCatalog = nil
         catalogFetchTime = nil
+        log("cloud: patch cache cleared")
     }
 
     private func evictCacheIfNeeded() {

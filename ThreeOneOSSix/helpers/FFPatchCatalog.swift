@@ -147,10 +147,16 @@ enum FFPatchCatalog {
 
     @MainActor
     static func refreshCatalog() async {
+        log("catalog: refreshing from server...")
+        let start = CFAbsoluteTimeGetCurrent()
         do {
             cloudFeatures = try await CloudPatchService.shared.fetchCatalog(forceRefresh: true)
             lastFetchError = nil
+            let elapsed = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
+            log("catalog: refresh complete — \(cloudFeatures.count) features (\(elapsed)ms)")
         } catch {
+            let elapsed = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
+            log("catalog: refresh failed — \(error.localizedDescription) (\(elapsed)ms)")
             lastFetchError = error
         }
     }
@@ -159,6 +165,9 @@ enum FFPatchCatalog {
     static func loadCatalogIfNeeded() async {
         if cloudFeatures.isEmpty {
             await refreshCatalog()
+        } else {
+            log("catalog: \(cloudFeatures.count) features already loaded, background refresh...")
+            Task { await refreshCatalog() }
         }
     }
 
