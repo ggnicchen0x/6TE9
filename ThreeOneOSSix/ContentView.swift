@@ -120,6 +120,7 @@ struct ContentView: View {
                 alertDownloadURL = appState.updateDownloadURL
                 showUpdateAlert = true
             }
+            tabNavigation.reconcileSelection(with: featureVisibility)
         }
         .onChange(of: appState.maintenanceMessage) { msg in
             if let msg = msg, !msg.isEmpty {
@@ -272,7 +273,8 @@ struct ContentView: View {
             ),
             developerModeEnabled: true,
             isLoggedIn: isLoggedIn,
-            isMaintenanceActive: appState.maintenanceMessage != nil
+            isMaintenanceActive: appState.maintenanceMessage != nil,
+            isUpdateRequired: appState.updateRequiredVersion != nil
         )
     }
 
