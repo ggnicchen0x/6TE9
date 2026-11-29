@@ -443,9 +443,14 @@ final class ByteAuthService {
         let serverTime: Int
     }
 
-    private func requestChallenge(deviceHash: String) async -> Result<ChallengeResponse, String> {
+    private struct AuthError: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
+    }
+
+    private func requestChallenge(deviceHash: String) async -> Result<ChallengeResponse, AuthError> {
         guard let url = URL(string: "\(baseURL)/api/v2/auth/challenge") else {
-            return .failure("Invalid server URL.")
+            return .failure(AuthError(message: "Invalid server URL."))
         }
 
         let body: [String: Any] = [
@@ -462,16 +467,16 @@ final class ByteAuthService {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse,
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                return .failure("Invalid challenge response.")
+                return .failure(AuthError(message: "Invalid challenge response."))
             }
             if http.statusCode == 200, let nonce = json["nonce"] as? String {
                 let serverTime = json["server_time"] as? Int ?? Int(Date().timeIntervalSince1970)
                 return .success(ChallengeResponse(nonce: nonce, serverTime: serverTime))
             }
             let detail = json["detail"] as? String ?? "Challenge request failed."
-            return .failure(detail)
+            return .failure(AuthError(message: detail))
         } catch {
-            return .failure("Network error: \(error.localizedDescription)")
+            return .failure(AuthError(message: "Network error: \(error.localizedDescription)"))
         }
     }
 
@@ -490,7 +495,7 @@ final class ByteAuthService {
         let challenge: ChallengeResponse
         switch challengeResult {
         case .success(let c): challenge = c
-        case .failure(let err): return LoginResult(success: false, token: nil, expiresAt: nil, error: err)
+        case .failure(let err): return LoginResult(success: false, token: nil, expiresAt: nil, error: err.message)
         }
 
         // 3. Sign canonical message: "V2-AUTH:{nonce}:{license_key}:{device_hash}:{app_version}"
