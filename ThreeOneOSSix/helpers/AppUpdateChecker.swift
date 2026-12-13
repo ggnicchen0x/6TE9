@@ -45,7 +45,7 @@ enum AppUpdateChecker {
         }
     }
 
-    private static let statusURL = "\(SecureNetworkConfig.baseURL)/api/v2/auth/version-check"
+    private static var statusURL: String { SecureNetworkConfig.baseURL + "/api/v2/auth/version-check" }
     private static var lastCheckTime: Date?
     private static let throttleInterval: TimeInterval = 60
 
