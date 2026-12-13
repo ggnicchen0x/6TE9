@@ -37,13 +37,6 @@ jobs:
             -configuration Release -sdk iphoneos \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            SWIFT_OPTIMIZATION_LEVEL=-O \
-            GCC_OPTIMIZATION_LEVEL=s \
-            DEAD_CODE_STRIPPING=YES \
-            STRIP_INSTALLED_PRODUCT=YES \
-            STRIP_SWIFT_SYMBOLS=YES \
-            DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
-            SWIFT_COMPILATION_MODE=wholemodule \
             build
 
       - name: Package unsigned IPA
