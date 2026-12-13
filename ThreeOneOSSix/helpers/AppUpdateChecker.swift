@@ -45,7 +45,7 @@ enum AppUpdateChecker {
         }
     }
 
-    private static var statusURL: String { SecureNetworkConfig.baseURL + "/api/v2/auth/version-check" }
+    private static let statusURL = "https://ios.byteforce.shop/api/v2/auth/version-check"
     private static var lastCheckTime: Date?
     private static let throttleInterval: TimeInterval = 60
 
@@ -53,7 +53,7 @@ enum AppUpdateChecker {
         guard let url = URL(string: statusURL) else { return nil }
 
         do {
-            let (data, response) = try await SecureNetworkConfig.secureSession.data(for: URLRequest(url: url))
+            let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url))
             guard let http = response as? HTTPURLResponse, http.statusCode == 200,
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
                 return nil
