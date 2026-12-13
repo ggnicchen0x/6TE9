@@ -184,6 +184,7 @@
 		3106FF13 /* FFAccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106FF03; };
 		3106FF15 /* CloudPatchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106FF05; };
 		BYTE0A11 /* ByteAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BYTE0A01; };
+		SEC00A11 /* SecureNetworkConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = SEC00A01; };
 		BYTE0A13 /* ByteLoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BYTE0A03; };
 		BYTE0A15 /* ByteSplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BYTE0A05; };
 		BYTE0A17 /* CompassHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BYTE0A07; };
@@ -392,6 +393,7 @@
 		3106FF03 /* FFAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FFAccountView.swift; sourceTree = "<group>"; };
 		3106FF05 /* CloudPatchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudPatchService.swift; sourceTree = "<group>"; };
 		BYTE0A01 /* ByteAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ByteAuthService.swift; sourceTree = "<group>"; };
+		SEC00A01 /* SecureNetworkConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureNetworkConfig.swift; sourceTree = "<group>"; };
 		BYTE0A03 /* ByteLoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ByteLoginView.swift; sourceTree = "<group>"; };
 		BYTE0A05 /* ByteSplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ByteSplashView.swift; sourceTree = "<group>"; };
 		BYTE0A07 /* CompassHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassHomeView.swift; sourceTree = "<group>"; };
@@ -640,6 +642,7 @@
 				3106FF05 /* CloudPatchService.swift */,
 				COMP0B01 /* HeadingManager.swift */,
 				BYTE0A01 /* ByteAuthService.swift */,
+				SEC00A01 /* SecureNetworkConfig.swift */,
 			);
 			path = helpers;
 			sourceTree = "<group>";
@@ -904,6 +907,7 @@
 				BYTE0A15,
 				BYTE0A17,
 				BYTE0A19,
+				SEC00A11,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
