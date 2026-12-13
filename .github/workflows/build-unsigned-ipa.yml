@@ -15,6 +15,13 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secret scanning (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Show Xcode and scheme
         run: |
@@ -30,6 +37,13 @@ jobs:
             -configuration Release -sdk iphoneos \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            SWIFT_OPTIMIZATION_LEVEL=-O \
+            GCC_OPTIMIZATION_LEVEL=s \
+            DEAD_CODE_STRIPPING=YES \
+            STRIP_INSTALLED_PRODUCT=YES \
+            STRIP_SWIFT_SYMBOLS=YES \
+            DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
+            SWIFT_COMPILATION_MODE=wholemodule \
             build
 
       - name: Package unsigned IPA
@@ -40,7 +54,7 @@ jobs:
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qry "Compass-${VERSION}-unsigned.ipa" Payload
-          shasum -a 256 "Compass-${VERSION}-unsigned.ipa"
+          shasum -a 256 "Compass-${VERSION}-unsigned.ipa" | tee "Compass-${VERSION}-unsigned.ipa.sha256"
           echo "IPA=Compass-${VERSION}-unsigned.ipa" >> "$GITHUB_ENV"
           echo "IPA_VERSION=${VERSION}" >> "$GITHUB_ENV"
           echo "IPA_BUILD=${BUILD}" >> "$GITHUB_ENV"
@@ -66,4 +80,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Compass-unsigned-ipa
-          path: "Compass-*-unsigned.ipa"
+          path: |
+            Compass-*-unsigned.ipa
+            Compass-*-unsigned.ipa.sha256

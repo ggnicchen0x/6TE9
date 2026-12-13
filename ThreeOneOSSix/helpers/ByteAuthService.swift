@@ -1,7 +1,6 @@
 import Foundation
 import UIKit
 import Security
-import CommonCrypto
 import CryptoKit
 
 extension Notification.Name {
@@ -15,31 +14,11 @@ extension Notification.Name {
 final class ByteAuthService {
     static let shared = ByteAuthService()
 
-    private let baseURL = "http://fi7.bot-hosting.cloud:25037"
-    private let session = URLSession(configuration: {
-        let c = URLSessionConfiguration.default
-        c.timeoutIntervalForRequest = 15
-        c.timeoutIntervalForResource = 30
-        return c
-    }())
+    private let baseURL = SecureNetworkConfig.baseURL
+    private let session = SecureNetworkConfig.secureSession
 
     private var heartbeatTimer: Timer?
     private static let heartbeatInterval: TimeInterval = 30
-
-    private static let hmacKey: String = {
-        let encoded: [UInt8] = [
-            0xff, 0xf7, 0xcc, 0xd6, 0xd5, 0xce, 0xd0, 0x93,
-            0xe6, 0xd6, 0xf4, 0xf6, 0xcb, 0xea, 0x9f, 0xee,
-            0xeb, 0xc6, 0xf0, 0x9f, 0x8a, 0xc6, 0xdf, 0xf5,
-            0xeb, 0xcd, 0x8a, 0xde, 0xe8, 0xf0, 0x97, 0xf7,
-            0x90, 0xe3, 0xc5, 0xed, 0xeb, 0xee, 0xdd, 0xf1,
-            0xd6, 0xce, 0x91, 0xf8, 0xe2, 0xee, 0xe1, 0x9f,
-            0x91, 0xd4, 0xc6, 0xfd, 0xf4, 0xc0, 0xf8, 0xeb,
-            0x96, 0x93, 0x94, 0xc3, 0xe3, 0xc9, 0xfe, 0xd7
-        ]
-        let mask: UInt8 = 0xA7
-        return String(bytes: encoded.map { $0 ^ mask }, encoding: .utf8) ?? ""
-    }()
 
     private init() {
         migrateUserDefaultsToKeychain()
@@ -302,7 +281,7 @@ final class ByteAuthService {
         let deviceHash = deviceIdentifier()
         let timestamp = Int(Date().timeIntervalSince1970)
         let sigMessage = "\(licKey):\(deviceHash):\(timestamp)"
-        guard let signature = hmacSHA256(message: sigMessage, key: Self.hmacKey) else {
+        guard let signature = SecureNetworkConfig.hmacSHA256(message: sigMessage) else {
             return ValidateResult(valid: false, forceLogout: false, expiresAt: nil, remainingSeconds: nil, detail: "Signing failed.", updateRequired: nil, maintenance: nil)
         }
 
@@ -362,24 +341,6 @@ final class ByteAuthService {
         } catch {
             return ValidateResult(valid: false, forceLogout: false, expiresAt: nil, remainingSeconds: nil, detail: "Network error.", updateRequired: nil, maintenance: nil)
         }
-    }
-
-    private func hmacSHA256(message: String, key: String) -> String? {
-        guard let messageData = message.data(using: .utf8),
-              let keyData = key.data(using: .utf8) else { return nil }
-
-        var digest = [UInt8](repeating: 0, count: Int(CC_SHA256_DIGEST_LENGTH))
-        keyData.withUnsafeBytes { keyBytes in
-            messageData.withUnsafeBytes { msgBytes in
-                CCHmac(
-                    CCHmacAlgorithm(kCCHmacAlgSHA256),
-                    keyBytes.baseAddress, keyData.count,
-                    msgBytes.baseAddress, messageData.count,
-                    &digest
-                )
-            }
-        }
-        return digest.map { String(format: "%02x", $0) }.joined()
     }
 
     struct LoginResult {
@@ -572,27 +533,27 @@ final class ByteAuthService {
 
     func handleActivationURL(_ url: URL) {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.scheme == "compass" || components.scheme == "threeoneossix",
               let queryItems = components.queryItems else { return }
 
-        let key = queryItems.first(where: { $0.name == "key" })?.value?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        let udid = queryItems.first(where: { $0.name == "udid" })?.value?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        let token = queryItems.first(where: { $0.name == "token" })?.value
-        let expiresAt = queryItems.first(where: { $0.name == "expires_at" })?.value
+        let key = queryItems.first(where: { $0.name == "key" })?.value?
+            .trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let udid = queryItems.first(where: { $0.name == "udid" })?.value?
+            .trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
 
-        if let udid = udid, !udid.isEmpty {
+        if let udid = udid, !udid.isEmpty, udid.count <= 64, udid.allSatisfy({ $0.isHexDigit || $0 == "-" }) {
             saveUDIDToKeychain(udid)
         }
 
-        if let key = key, !key.isEmpty, let token = token, !token.isEmpty {
-            keychainWrite(Self.tokenKey, value: token)
-            keychainWrite(Self.licenseKey, value: key)
-            keychainWrite(Self.expiresKey, value: expiresAt ?? "LIFETIME")
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.loginTimeKey)
+        guard let key = key, !key.isEmpty, key.count <= 128,
+              key.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" }) else { return }
 
-            startHeartbeat()
-
-            DispatchQueue.main.async {
-                NotificationCenter.default.post(name: .byteDidLogin, object: nil)
+        Task {
+            let result = await login(licenseKey: key)
+            if result.success {
+                await MainActor.run {
+                    NotificationCenter.default.post(name: .byteDidLogin, object: nil)
+                }
             }
         }
     }
@@ -706,11 +667,6 @@ final class ByteAuthService {
     }
 
     private func sha256Hex(_ input: String) -> String {
-        guard let data = input.data(using: .utf8) else { return UUID().uuidString }
-        var hash = [UInt8](repeating: 0, count: 32)
-        data.withUnsafeBytes { ptr in
-            _ = CC_SHA256(ptr.baseAddress, CC_LONG(data.count), &hash)
-        }
-        return hash.map { String(format: "%02x", $0) }.joined()
+        SecureNetworkConfig.sha256Hex(input)
     }
 }
