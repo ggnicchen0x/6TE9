@@ -50,7 +50,12 @@ enum AppUpdateChecker {
     private static let throttleInterval: TimeInterval = 60
 
     static func fetchServerStatus() async -> ServerStatus? {
-        guard let url = URL(string: statusURL) else { return nil }
+        var urlString = statusURL
+        if let key = ByteAuthService.shared.savedLicenseKey, !key.isEmpty {
+            let encoded = key.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? key
+            urlString += "?license_key=\(encoded)"
+        }
+        guard let url = URL(string: urlString) else { return nil }
 
         do {
             let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url))
