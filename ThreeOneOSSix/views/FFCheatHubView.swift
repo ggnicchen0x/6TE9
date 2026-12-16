@@ -5,6 +5,8 @@ private let cardFill = AppTheme.cardFill
 private enum CategoryTab: String, CaseIterable, Identifiable {
     case aimbot
     case hologram
+    case avatar
+    case compass
 
     var id: String { rawValue }
 
@@ -12,6 +14,8 @@ private enum CategoryTab: String, CaseIterable, Identifiable {
         switch self {
         case .aimbot: return "cheats.tab.aimbot"
         case .hologram: return "cheats.tab.hologram"
+        case .avatar: return "cheats.tab.avatar"
+        case .compass: return "cheats.tab.compass"
         }
     }
 
@@ -19,6 +23,8 @@ private enum CategoryTab: String, CaseIterable, Identifiable {
         switch self {
         case .aimbot: return "scope"
         case .hologram: return "sparkles"
+        case .avatar: return "person.crop.circle"
+        case .compass: return "compass.drawing"
         }
     }
 }
@@ -87,6 +93,14 @@ struct FFCheatHubView: View {
             return allEntries.filter { cats.contains($0.category) }
         case .hologram:
             return allEntries.filter { $0.category == .holoWeapons || $0.category == .holoCharacter }
+        case .avatar:
+            return allEntries.filter {
+                $0.category == .avatarHead || $0.category == .avatarBody
+                || $0.category == .avatarFull || $0.category == .avatarRooms
+                || $0.category == .avatarEmotes
+            }
+        case .compass:
+            return allEntries.filter { $0.category == .compassSlot }
         }
     }
 
@@ -395,6 +409,12 @@ struct FFCheatHubView: View {
         case .aimBody:       base = language.text("cheats.aim_body")
         case .holoWeapons:   base = language.text("cheats.holo_weapons")
         case .holoCharacter: base = language.text("cheats.holo_character")
+        case .avatarHead:    base = "Avatar Head"
+        case .avatarBody:    base = "Avatar Body"
+        case .avatarFull:    base = "Avatar Full"
+        case .avatarRooms:   base = "Avatar Rooms"
+        case .avatarEmotes:  base = "Avatar Emotes"
+        case .compassSlot:   base = "Compass Slot"
         }
         if entry.hasAntenna {
             return base + language.text("cheats.antenna_suffix")
