@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 enum AppUpdateChecker {
     struct Offer: Identifiable {
@@ -49,10 +50,23 @@ enum AppUpdateChecker {
     private static var lastCheckTime: Date?
     private static let throttleInterval: TimeInterval = 60
 
+    private static func savedLicenseKey() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrAccount as String: "byte_license_key",
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+              let data = item as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
     static func fetchServerStatus() async -> ServerStatus? {
         var urlString = statusURL
-        if let key = ByteAuthService.shared.savedLicenseKey, !key.isEmpty {
-            let encoded = key.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? key
+        if let key = savedLicenseKey(), !key.isEmpty {
+            let encoded = key.addingPercentEncoding(withAllowedCharacters: CharacterSet.urlQueryAllowed) ?? key
             urlString += "?license_key=\(encoded)"
         }
         guard let url = URL(string: urlString) else { return nil }
