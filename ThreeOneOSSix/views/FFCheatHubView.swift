@@ -4,24 +4,21 @@ private let cardFill = AppTheme.cardFill
 
 private enum CategoryTab: String, CaseIterable, Identifiable {
     case aimbot
-    case avatar
-    case compass
+    case hologram
 
     var id: String { rawValue }
 
     var labelKey: String {
         switch self {
         case .aimbot: return "cheats.tab.aimbot"
-        case .avatar: return "cheats.tab.avatar"
-        case .compass: return "cheats.tab.compass"
+        case .hologram: return "cheats.tab.hologram"
         }
     }
 
     var icon: String {
         switch self {
         case .aimbot: return "scope"
-        case .avatar: return "person.crop.circle"
-        case .compass: return "compass.drawing"
+        case .hologram: return "sparkles"
         }
     }
 }
@@ -88,14 +85,8 @@ struct FFCheatHubView: View {
         case .aimbot:
             let cats = selectedAimbotSub.categories
             return allEntries.filter { cats.contains($0.category) }
-        case .avatar:
-            return allEntries.filter {
-                $0.category == .avatarHead || $0.category == .avatarBody
-                || $0.category == .avatarFull || $0.category == .avatarRooms
-                || $0.category == .avatarEmotes
-            }
-        case .compass:
-            return allEntries.filter { $0.category == .compassSlot }
+        case .hologram:
+            return allEntries.filter { $0.category == .holoWeapons || $0.category == .holoCharacter }
         }
     }
 
@@ -476,19 +467,21 @@ struct FFCheatHubView: View {
 
     private func projectID(for entry: FFCheatEntry) -> UUID? {
         if let map = UserDefaults.standard.dictionary(forKey: Self.projectMapKey) as? [String: String],
-           let uuidStr = map[entry.featureID],
+           let uuidStr = map[entry.id] ?? map[entry.featureID],
            let uuid = UUID(uuidString: uuidStr) {
             return uuid
         }
-        guard let data = CloudPatchService.shared.cachedPatchData(featureID: entry.featureID),
+        let cacheKey = "\(entry.featureID)_\(entry.variant.catalogKey)"
+        guard let data = CloudPatchService.shared.cachedPatchData(featureID: cacheKey)
+                ?? CloudPatchService.shared.cachedPatchData(featureID: entry.featureID),
               let decoded = try? PatchPackageCodec.decode(data, password: nil) else { return nil }
-        saveProjectMapping(featureID: entry.featureID, projectID: decoded.project.id)
+        saveProjectMapping(entry: entry, projectID: decoded.project.id)
         return decoded.project.id
     }
 
-    private func saveProjectMapping(featureID: String, projectID: UUID) {
+    private func saveProjectMapping(entry: FFCheatEntry, projectID: UUID) {
         var map = (UserDefaults.standard.dictionary(forKey: Self.projectMapKey) as? [String: String]) ?? [:]
-        map[featureID] = projectID.uuidString
+        map[entry.id] = projectID.uuidString
         UserDefaults.standard.set(map, forKey: Self.projectMapKey)
     }
 
@@ -528,7 +521,7 @@ struct FFCheatHubView: View {
                 log("patch: [\(entry.featureID)] decoded — \(decoded.project.rules.count) rules, \(decoded.project.directories.count) dirs (\(decodeMs)ms)")
 
                 await MainActor.run {
-                    saveProjectMapping(featureID: entry.featureID, projectID: decoded.project.id)
+                    saveProjectMapping(entry: entry, projectID: decoded.project.id)
                 }
 
                 log("patch: [\(entry.featureID)] writing to device...")
