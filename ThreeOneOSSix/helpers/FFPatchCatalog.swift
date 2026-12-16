@@ -44,6 +44,8 @@ enum FFCheatCategory: String, CaseIterable, Identifiable {
     case aimHeadFF
     case aimMagic
     case aimBody
+    case aimCoreX
+    case aimXLock
     case holoWeapons
     case holoCharacter
     case avatarHead
@@ -65,6 +67,8 @@ enum FFCheatCategory: String, CaseIterable, Identifiable {
         case .aimHeadFF: return "Aim Head FF"
         case .aimMagic: return "Aim Magic"
         case .aimBody: return "Aim Body"
+        case .aimCoreX: return "Aim Core X"
+        case .aimXLock: return "Aim X Lock"
         case .holoWeapons: return "Holo Weapons"
         case .holoCharacter: return "Holo Character"
         case .avatarHead: return "Avatar Head"
@@ -86,6 +90,8 @@ enum FFCheatCategory: String, CaseIterable, Identifiable {
         case .aimHeadFF: return "scope"
         case .aimMagic: return "wand.and.stars"
         case .aimBody: return "figure.stand"
+        case .aimCoreX: return "bolt.fill"
+        case .aimXLock: return "lock.fill"
         case .holoWeapons: return "sparkle"
         case .holoCharacter: return "person.fill"
         case .avatarHead: return "person.crop.circle"
@@ -100,7 +106,8 @@ enum FFCheatCategory: String, CaseIterable, Identifiable {
     var section: FFCheatSection {
         switch self {
         case .aimbotHead, .aimbotNeck, .aimbotChest, .aimbotDrag,
-             .aimlockFF, .aimHeadFF, .aimMagic, .aimBody:
+             .aimlockFF, .aimHeadFF, .aimMagic, .aimBody,
+             .aimCoreX, .aimXLock:
             return .aimbot
         case .holoWeapons, .holoCharacter:
             return .visuals
@@ -160,6 +167,8 @@ private func inferCategory(from featureID: String, name: String) -> FFCheatCateg
         if lower.contains("character") || lower.contains("personaje") { return .holoCharacter }
         return .holoWeapons
     }
+    if lower.contains("aimcorex") || lower.contains("aim_core_x") || lower.contains("aim core x") { return .aimCoreX }
+    if lower.contains("aimxlock") || lower.contains("aim_x_lock") || lower.contains("aim x lock") { return .aimXLock }
     if lower.contains("aimlock") { return .aimlockFF }
     if lower.contains("aimheadff") || lower.contains("aim_head_ff") { return .aimHeadFF }
     if lower.contains("magic") { return .aimMagic }

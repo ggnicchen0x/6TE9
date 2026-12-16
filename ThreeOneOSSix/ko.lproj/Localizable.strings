@@ -1585,6 +1585,8 @@
 "cheats.title" = "치트";
 "cheats.tab.aimbot" = "에임봇";
 "cheats.tab.hologram" = "홀로그램";
+"cheats.tab.avatar" = "아바타";
+"cheats.tab.compass" = "나침반";
 "cheats.sub.head" = "머리";
 "cheats.sub.neck" = "목";
 "cheats.sub.chest" = "가슴";

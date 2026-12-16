@@ -1620,6 +1620,8 @@
 "cheats.title" = "Gian lận";
 "cheats.tab.aimbot" = "Ngắm bắn";
 "cheats.tab.hologram" = "Hologram";
+"cheats.tab.avatar" = "Avatar";
+"cheats.tab.compass" = "La bàn";
 "cheats.sub.head" = "Đầu";
 "cheats.sub.neck" = "Cổ";
 "cheats.sub.chest" = "Ngực";

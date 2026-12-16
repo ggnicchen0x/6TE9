@@ -4,7 +4,6 @@ private let cardFill = AppTheme.cardFill
 
 private enum CategoryTab: String, CaseIterable, Identifiable {
     case aimbot
-    case hologram
     case avatar
     case compass
 
@@ -13,7 +12,6 @@ private enum CategoryTab: String, CaseIterable, Identifiable {
     var labelKey: String {
         switch self {
         case .aimbot: return "cheats.tab.aimbot"
-        case .hologram: return "cheats.tab.hologram"
         case .avatar: return "cheats.tab.avatar"
         case .compass: return "cheats.tab.compass"
         }
@@ -22,7 +20,6 @@ private enum CategoryTab: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .aimbot: return "scope"
-        case .hologram: return "sparkles"
         case .avatar: return "person.crop.circle"
         case .compass: return "compass.drawing"
         }
@@ -52,7 +49,7 @@ private enum AimbotSubTab: String, CaseIterable, Identifiable {
 
     var categories: [FFCheatCategory] {
         switch self {
-        case .power: return [.aimlockFF, .aimHeadFF, .aimMagic]
+        case .power: return [.aimlockFF, .aimHeadFF, .aimMagic, .aimCoreX, .aimXLock]
         case .body: return [.aimBody]
         case .head: return [.aimbotHead]
         case .neck: return [.aimbotNeck]
@@ -91,8 +88,6 @@ struct FFCheatHubView: View {
         case .aimbot:
             let cats = selectedAimbotSub.categories
             return allEntries.filter { cats.contains($0.category) }
-        case .hologram:
-            return allEntries.filter { $0.category == .holoWeapons || $0.category == .holoCharacter }
         case .avatar:
             return allEntries.filter {
                 $0.category == .avatarHead || $0.category == .avatarBody
@@ -407,6 +402,8 @@ struct FFCheatHubView: View {
         case .aimHeadFF:     base = language.text("cheats.aim_power")
         case .aimMagic:      base = language.text("cheats.aim_magic")
         case .aimBody:       base = language.text("cheats.aim_body")
+        case .aimCoreX:      base = "Aim Core X"
+        case .aimXLock:      base = "Aim X Lock"
         case .holoWeapons:   base = language.text("cheats.holo_weapons")
         case .holoCharacter: base = language.text("cheats.holo_character")
         case .avatarHead:    base = "Avatar Head"
