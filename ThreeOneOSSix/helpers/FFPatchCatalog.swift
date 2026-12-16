@@ -245,12 +245,12 @@ enum FFPatchCatalog {
         FFGameVariant.allCases.flatMap { entries(for: $0) }
     }
 
-    static func patchData(for entry: FFCheatEntry) async throws -> Data {
+    static func patchData(for entry: FFCheatEntry, forceRefresh: Bool = false) async throws -> Data {
         var featureKey = entry.featureID
         if let feature = await cloudFeatures.first(where: { $0.id == entry.featureID }),
            feature.files != nil {
             featureKey = "\(entry.featureID)_\(entry.variant.catalogKey)"
         }
-        return try await CloudPatchService.shared.fetchPatch(featureID: featureKey)
+        return try await CloudPatchService.shared.fetchPatch(featureID: featureKey, forceRefresh: forceRefresh)
     }
 }

@@ -51,7 +51,17 @@ final class CloudPatchService {
     private let baseURL = SecureNetworkConfig.baseURL
     private let session = SecureNetworkConfig.cloudSession
 
-    private init() {}
+    private static let patchCacheGeneration = 2
+    private static let patchCacheGenerationKey = "cloud_patch_cache_generation"
+
+    private init() {
+        let storedGen = UserDefaults.standard.integer(forKey: Self.patchCacheGenerationKey)
+        if storedGen != Self.patchCacheGeneration {
+            clearCache()
+            UserDefaults.standard.set(Self.patchCacheGeneration, forKey: Self.patchCacheGenerationKey)
+            log("cloud: flushed stale patch cache (gen \(storedGen) -> \(Self.patchCacheGeneration))")
+        }
+    }
 
     // MARK: - Catalog
 
@@ -103,8 +113,8 @@ final class CloudPatchService {
 
     // MARK: - Patch Fetch
 
-    func fetchPatch(featureID: String) async throws -> Data {
-        if let cached = cachedPatchData(featureID: featureID) {
+    func fetchPatch(featureID: String, forceRefresh: Bool = false) async throws -> Data {
+        if !forceRefresh, let cached = cachedPatchData(featureID: featureID) {
             log("cloud: patch \(featureID) — cache hit (\(cached.count) bytes)")
             return cached
         }

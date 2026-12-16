@@ -510,7 +510,7 @@ struct FFCheatHubView: View {
             do {
                 log("patch: [\(entry.featureID)] fetching patch data...")
                 let fetchStart = CFAbsoluteTimeGetCurrent()
-                let data = try await FFPatchCatalog.patchData(for: entry)
+                let data = try await FFPatchCatalog.patchData(for: entry, forceRefresh: true)
                 let fetchMs = Int((CFAbsoluteTimeGetCurrent() - fetchStart) * 1000)
                 log("patch: [\(entry.featureID)] fetched \(data.count) bytes (\(fetchMs)ms)")
 
@@ -601,7 +601,7 @@ struct FFCheatHubView: View {
         let entries = filteredEntries
         guard !entries.isEmpty, ByteAuthService.shared.isLoggedIn else { return }
         let uncached = entries.filter {
-            CloudPatchService.shared.cachedPatchData(featureID: $0.featureID) == nil
+            CloudPatchService.shared.cachedPatchData(featureID: "\($0.featureID)_\($0.variant.catalogKey)") == nil
         }
         if uncached.isEmpty {
             log("patch: all \(entries.count) visible patches cached")
