@@ -38,7 +38,6 @@ enum FFGameVariant: String, CaseIterable, Identifiable {
 enum FFCheatCategory: String, CaseIterable, Identifiable {
     case aimbotHead
     case aimbotNeck
-    case aimbotChest
     case aimbotDrag
     case aimlockFF
     case aimHeadFF
@@ -53,7 +52,6 @@ enum FFCheatCategory: String, CaseIterable, Identifiable {
         switch self {
         case .aimbotHead: return "Aimbot Head"
         case .aimbotNeck: return "Aimbot Neck"
-        case .aimbotChest: return "Aimbot Chest"
         case .aimbotDrag: return "Aimbot Drag"
         case .aimlockFF: return "Aim Lock"
         case .aimHeadFF: return "Aim Power"
@@ -68,7 +66,6 @@ enum FFCheatCategory: String, CaseIterable, Identifiable {
         switch self {
         case .aimbotHead: return "scope"
         case .aimbotNeck: return "target"
-        case .aimbotChest: return "shield.fill"
         case .aimbotDrag: return "hand.draw.fill"
         case .aimlockFF: return "lock.fill"
         case .aimHeadFF: return "scope"
@@ -81,7 +78,7 @@ enum FFCheatCategory: String, CaseIterable, Identifiable {
 
     var section: FFCheatSection {
         switch self {
-        case .aimbotHead, .aimbotNeck, .aimbotChest, .aimbotDrag,
+        case .aimbotHead, .aimbotNeck, .aimbotDrag,
              .aimlockFF, .aimHeadFF, .aimMagic, .aimBody:
             return .aimbot
         case .holoWeapons, .holoCharacter:
@@ -128,11 +125,12 @@ private func inferCategory(from featureID: String, name: String) -> FFCheatCateg
     }
     if lower.contains("aimlock") { return .aimlockFF }
     if lower.contains("aimheadff") || lower.contains("aim_head_ff") { return .aimHeadFF }
+    if lower.contains("corex") || lower.contains("core_x") || lower.contains("core x") { return .aimHeadFF }
+    if lower.contains("xlock") || lower.contains("x_lock") || lower.contains("x lock") { return .aimlockFF }
     if lower.contains("magic") { return .aimMagic }
     if lower.contains("aimbody") || lower.contains("aim_body") { return .aimBody }
     if lower.contains("head") { return .aimbotHead }
     if lower.contains("neck") { return .aimbotNeck }
-    if lower.contains("chest") { return .aimbotChest }
     if lower.contains("drag") { return .aimbotDrag }
     return .aimbotDrag
 }

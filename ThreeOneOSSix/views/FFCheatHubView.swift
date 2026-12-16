@@ -27,7 +27,6 @@ private enum AimbotSubTab: String, CaseIterable, Identifiable {
     case head
     case neck
     case drag
-    case chest
     case body
     case power
 
@@ -39,7 +38,6 @@ private enum AimbotSubTab: String, CaseIterable, Identifiable {
         case .body: return "cheats.sub.body"
         case .head: return "cheats.sub.head"
         case .neck: return "cheats.sub.neck"
-        case .chest: return "cheats.sub.chest"
         case .drag: return "cheats.sub.drag"
         }
     }
@@ -50,7 +48,6 @@ private enum AimbotSubTab: String, CaseIterable, Identifiable {
         case .body: return [.aimBody]
         case .head: return [.aimbotHead]
         case .neck: return [.aimbotNeck]
-        case .chest: return [.aimbotChest]
         case .drag: return [.aimbotDrag]
         }
     }
@@ -387,7 +384,6 @@ struct FFCheatHubView: View {
         switch entry.category {
         case .aimbotHead:    base = language.text("cheats.aim_head")
         case .aimbotNeck:    base = language.text("cheats.aim_neck")
-        case .aimbotChest:   base = language.text("cheats.aim_chest")
         case .aimbotDrag:    base = language.text("cheats.aim_drag")
         case .aimlockFF:     base = language.text("cheats.aim_lock")
         case .aimHeadFF:     base = language.text("cheats.aim_power")
