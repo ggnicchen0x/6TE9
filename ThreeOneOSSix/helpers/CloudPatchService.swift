@@ -1,4 +1,4 @@
-import CryptoKit
+import CommonCrypto
 import Foundation
 import UIKit
 
@@ -48,19 +48,32 @@ struct CloudCatalogResponse: Codable {
 final class CloudPatchService {
     static let shared = CloudPatchService()
 
-    private let baseURL = SecureNetworkConfig.baseURL
-    private let session = SecureNetworkConfig.cloudSession
-
-    private static let patchCacheGeneration = 2
-    private static let patchCacheGenerationKey = "cloud_patch_cache_generation"
+    private let baseURL = "http://fi7.bot-hosting.cloud:25037"
+    private static let hmacKey: String = {
+        let encoded: [UInt8] = [
+            0xff, 0xf7, 0xcc, 0xd6, 0xd5, 0xce, 0xd0, 0x93,
+            0xe6, 0xd6, 0xf4, 0xf6, 0xcb, 0xea, 0x9f, 0xee,
+            0xeb, 0xc6, 0xf0, 0x9f, 0x8a, 0xc6, 0xdf, 0xf5,
+            0xeb, 0xcd, 0x8a, 0xde, 0xe8, 0xf0, 0x97, 0xf7,
+            0x90, 0xe3, 0xc5, 0xed, 0xeb, 0xee, 0xdd, 0xf1,
+            0xd6, 0xce, 0x91, 0xf8, 0xe2, 0xee, 0xe1, 0x9f,
+            0x91, 0xd4, 0xc6, 0xfd, 0xf4, 0xc0, 0xf8, 0xeb,
+            0x96, 0x93, 0x94, 0xc3, 0xe3, 0xc9, 0xfe, 0xd7
+        ]
+        let mask: UInt8 = 0xA7
+        return String(bytes: encoded.map { $0 ^ mask }, encoding: .utf8) ?? ""
+    }()
+    private let session: URLSession
 
     private init() {
-        let storedGen = UserDefaults.standard.integer(forKey: Self.patchCacheGenerationKey)
-        if storedGen != Self.patchCacheGeneration {
-            clearCache()
-            UserDefaults.standard.set(Self.patchCacheGeneration, forKey: Self.patchCacheGenerationKey)
-            log("cloud: flushed stale patch cache (gen \(storedGen) -> \(Self.patchCacheGeneration))")
-        }
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = 15
+        config.timeoutIntervalForResource = 60
+        config.httpAdditionalHeaders = ["Accept-Encoding": "gzip, deflate"]
+        config.urlCache = URLCache(memoryCapacity: 4 * 1024 * 1024, diskCapacity: 0)
+        config.httpMaximumConnectionsPerHost = 6
+        config.waitsForConnectivity = true
+        self.session = URLSession(configuration: config)
     }
 
     // MARK: - Catalog
@@ -113,8 +126,8 @@ final class CloudPatchService {
 
     // MARK: - Patch Fetch
 
-    func fetchPatch(featureID: String, forceRefresh: Bool = false) async throws -> Data {
-        if !forceRefresh, let cached = cachedPatchData(featureID: featureID) {
+    func fetchPatch(featureID: String) async throws -> Data {
+        if let cached = cachedPatchData(featureID: featureID) {
             log("cloud: patch \(featureID) — cache hit (\(cached.count) bytes)")
             return cached
         }
@@ -128,7 +141,7 @@ final class CloudPatchService {
         let timestamp = Int(Date().timeIntervalSince1970)
         let message = "\(featureID):\(deviceHash):\(timestamp)"
 
-        guard let signature = SecureNetworkConfig.hmacSHA256(message: message) else {
+        guard let signature = hmacSHA256(message: message, key: Self.hmacKey) else {
             throw CloudPatchError.signingFailed
         }
 
@@ -236,7 +249,11 @@ final class CloudPatchService {
     }
 
     private func sha256Hex(_ data: Data) -> String {
-        SecureNetworkConfig.sha256Hex(data)
+        var hash = [UInt8](repeating: 0, count: Int(CC_SHA256_DIGEST_LENGTH))
+        data.withUnsafeBytes { ptr in
+            _ = CC_SHA256(ptr.baseAddress, CC_LONG(data.count), &hash)
+        }
+        return hash.map { String(format: "%02x", $0) }.joined()
     }
 
     private static let maxCacheBytes: UInt64 = 50 * 1024 * 1024
@@ -278,6 +295,26 @@ final class CloudPatchService {
         }
     }
 
+    // MARK: - Signing
+
+    private func hmacSHA256(message: String, key: String) -> String? {
+        guard let messageData = message.data(using: .utf8),
+              let keyData = key.data(using: .utf8) else { return nil }
+
+        var digest = [UInt8](repeating: 0, count: Int(CC_SHA256_DIGEST_LENGTH))
+        keyData.withUnsafeBytes { keyBytes in
+            messageData.withUnsafeBytes { msgBytes in
+                CCHmac(
+                    CCHmacAlgorithm(kCCHmacAlgSHA256),
+                    keyBytes.baseAddress, keyData.count,
+                    msgBytes.baseAddress, messageData.count,
+                    &digest
+                )
+            }
+        }
+        return digest.map { String(format: "%02x", $0) }.joined()
+    }
+
     // MARK: - Helpers
 
     private func deviceIdentifier() -> String {
@@ -285,7 +322,7 @@ final class CloudPatchService {
     }
 
     private func appVersion() -> String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.2"
     }
 
     private func parseErrorDetail(_ data: Data) -> String? {

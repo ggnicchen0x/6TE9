@@ -114,12 +114,24 @@ enum ContainerStore {
     }
 
     private static func resolveAppContainerPathUncached(bundleID: String) -> String? {
-        // The LaunchServices store pairs a bundle id with its data container
-        // even when MCM activation and the metadata plist are unavailable.
-        if let mapped = launchServicesSnapshot()?.containerPath(forBundleID: bundleID),
-           isApplicationContainerPath(mapped) {
-            log("patch: LaunchServices store resolved \(bundleID)")
-            return mapped
+        // The LaunchServices store pairs a bundle id with its data container.
+        // Games like Free Fire can have multiple containers for the same bundle
+        // ID. Pick the one that actually holds game data (Documents directory
+        // with content) rather than blindly taking the first match.
+        if let snapshot = launchServicesSnapshot() {
+            let allPaths = snapshot.allContainerPaths(forBundleID: bundleID)
+                .filter { isApplicationContainerPath($0) }
+            if allPaths.count > 1 {
+                log("patch: LaunchServices found \(allPaths.count) containers for \(bundleID)")
+                let best = pickActiveContainer(candidates: allPaths, bundleID: bundleID)
+                if let best = best {
+                    log("patch: LaunchServices store resolved \(bundleID) -> active container")
+                    return best
+                }
+            } else if let single = allPaths.first {
+                log("patch: LaunchServices store resolved \(bundleID)")
+                return single
+            }
         }
         var lookupError: NSString?
         if let path = MCMActivateContainerPath(2, bundleID, false, &lookupError),
@@ -174,6 +186,30 @@ enum ContainerStore {
             return canonical
         }
         return nil
+    }
+
+    private static func pickActiveContainer(candidates: [String], bundleID: String) -> String? {
+        var bestPath: String?
+        var bestScore: Int = -1
+        for path in candidates {
+            let grant = SandboxAccess.grant(path: path)
+            defer { if grant >= 0 { SandboxAccess.release(grant) } }
+            var score = 0
+            let docs = (path as NSString).appendingPathComponent("Documents")
+            let contentcache = (docs as NSString).appendingPathComponent("contentcache")
+            let fm = FileManager.default
+            if fm.fileExists(atPath: docs) { score += 1 }
+            if fm.fileExists(atPath: contentcache) { score += 10 }
+            if let contents = try? fm.contentsOfDirectory(atPath: docs), !contents.isEmpty {
+                score += contents.count
+            }
+            log("patch: container candidate \(path) score=\(score) grant=\(grant)")
+            if score > bestScore {
+                bestScore = score
+                bestPath = path
+            }
+        }
+        return bestPath
     }
 
     // MARK: Primary — MobileInstallation / LSApplicationWorkspace
@@ -1048,9 +1084,9 @@ enum ContainerStore {
         )
     }
 
-    static func grantContainerAccess(_ containerPath: String) -> Int64 {
+    static func grantContainerAccess(_ containerPath: String, writable: Bool = false) -> Int64 {
         guard requiresSandboxGrant else { return -1 }
-        return SandboxAccess.grant(path: containerPath)
+        return SandboxAccess.grant(path: containerPath, writable: writable)
     }
 
     private static let filesystemContainerCacheLock = NSLock()

@@ -46,7 +46,7 @@ private enum AimbotSubTab: String, CaseIterable, Identifiable {
 
     var categories: [FFCheatCategory] {
         switch self {
-        case .power: return [.aimlockFF, .aimHeadFF, .aimMagic, .aimCoreX, .aimXLock]
+        case .power: return [.aimlockFF, .aimHeadFF, .aimMagic]
         case .body: return [.aimBody]
         case .head: return [.aimbotHead]
         case .neck: return [.aimbotNeck]
@@ -393,16 +393,8 @@ struct FFCheatHubView: View {
         case .aimHeadFF:     base = language.text("cheats.aim_power")
         case .aimMagic:      base = language.text("cheats.aim_magic")
         case .aimBody:       base = language.text("cheats.aim_body")
-        case .aimCoreX:      base = "Aim Core X"
-        case .aimXLock:      base = "Aim X Lock"
         case .holoWeapons:   base = language.text("cheats.holo_weapons")
         case .holoCharacter: base = language.text("cheats.holo_character")
-        case .avatarHead:    base = "Avatar Head"
-        case .avatarBody:    base = "Avatar Body"
-        case .avatarFull:    base = "Avatar Full"
-        case .avatarRooms:   base = "Avatar Rooms"
-        case .avatarEmotes:  base = "Avatar Emotes"
-        case .compassSlot:   base = "Compass Slot"
         }
         if entry.hasAntenna {
             return base + language.text("cheats.antenna_suffix")
@@ -467,21 +459,19 @@ struct FFCheatHubView: View {
 
     private func projectID(for entry: FFCheatEntry) -> UUID? {
         if let map = UserDefaults.standard.dictionary(forKey: Self.projectMapKey) as? [String: String],
-           let uuidStr = map[entry.id] ?? map[entry.featureID],
+           let uuidStr = map[entry.featureID],
            let uuid = UUID(uuidString: uuidStr) {
             return uuid
         }
-        let cacheKey = "\(entry.featureID)_\(entry.variant.catalogKey)"
-        guard let data = CloudPatchService.shared.cachedPatchData(featureID: cacheKey)
-                ?? CloudPatchService.shared.cachedPatchData(featureID: entry.featureID),
+        guard let data = CloudPatchService.shared.cachedPatchData(featureID: entry.featureID),
               let decoded = try? PatchPackageCodec.decode(data, password: nil) else { return nil }
-        saveProjectMapping(entry: entry, projectID: decoded.project.id)
+        saveProjectMapping(featureID: entry.featureID, projectID: decoded.project.id)
         return decoded.project.id
     }
 
-    private func saveProjectMapping(entry: FFCheatEntry, projectID: UUID) {
+    private func saveProjectMapping(featureID: String, projectID: UUID) {
         var map = (UserDefaults.standard.dictionary(forKey: Self.projectMapKey) as? [String: String]) ?? [:]
-        map[entry.id] = projectID.uuidString
+        map[featureID] = projectID.uuidString
         UserDefaults.standard.set(map, forKey: Self.projectMapKey)
     }
 
@@ -510,7 +500,7 @@ struct FFCheatHubView: View {
             do {
                 log("patch: [\(entry.featureID)] fetching patch data...")
                 let fetchStart = CFAbsoluteTimeGetCurrent()
-                let data = try await FFPatchCatalog.patchData(for: entry, forceRefresh: true)
+                let data = try await FFPatchCatalog.patchData(for: entry)
                 let fetchMs = Int((CFAbsoluteTimeGetCurrent() - fetchStart) * 1000)
                 log("patch: [\(entry.featureID)] fetched \(data.count) bytes (\(fetchMs)ms)")
 
@@ -521,7 +511,7 @@ struct FFCheatHubView: View {
                 log("patch: [\(entry.featureID)] decoded — \(decoded.project.rules.count) rules, \(decoded.project.directories.count) dirs (\(decodeMs)ms)")
 
                 await MainActor.run {
-                    saveProjectMapping(entry: entry, projectID: decoded.project.id)
+                    saveProjectMapping(featureID: entry.featureID, projectID: decoded.project.id)
                 }
 
                 log("patch: [\(entry.featureID)] writing to device...")
@@ -601,7 +591,7 @@ struct FFCheatHubView: View {
         let entries = filteredEntries
         guard !entries.isEmpty, ByteAuthService.shared.isLoggedIn else { return }
         let uncached = entries.filter {
-            CloudPatchService.shared.cachedPatchData(featureID: "\($0.featureID)_\($0.variant.catalogKey)") == nil
+            CloudPatchService.shared.cachedPatchData(featureID: $0.featureID) == nil
         }
         if uncached.isEmpty {
             log("patch: all \(entries.count) visible patches cached")

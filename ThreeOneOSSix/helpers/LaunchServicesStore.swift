@@ -33,6 +33,10 @@ struct LaunchServicesSnapshot: Equatable {
         containerPaths.first { containerBundleIDs[$0] == bundleID }
     }
 
+    func allContainerPaths(forBundleID bundleID: String) -> [String] {
+        containerPaths.filter { containerBundleIDs[$0] == bundleID }
+    }
+
     func displayName(forBundleID bundleID: String) -> String? {
         displayNames[bundleID] ?? bundleNames[bundleID]
     }

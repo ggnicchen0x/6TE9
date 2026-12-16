@@ -97,8 +97,14 @@ enum DevicePatchService {
             }
             // Keep the token for the whole transaction; a release before the
             // copy/restore would revoke it on bad_query.
-            let grant = ContainerStore.grantContainerAccess(path)
-            if grant >= 0 { grants.append(grant) }
+            log("patch-svc: resolved \(bundleID) → \(path)")
+            let grant = ContainerStore.grantContainerAccess(path, writable: true)
+            if grant >= 0 {
+                grants.append(grant)
+            } else {
+                log("patch-svc: sandbox grant FAILED for \(bundleID) (code=\(grant)) — file writes will fail")
+            }
+            log("patch-svc: sandbox grant for \(bundleID) = \(grant)")
             roots[bundleID] = PatchPathValidator.canonicalFileURL(URL(fileURLWithPath: path, isDirectory: true))
         }
         return try operation(roots)

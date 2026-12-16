@@ -44,39 +44,23 @@ enum FFCheatCategory: String, CaseIterable, Identifiable {
     case aimHeadFF
     case aimMagic
     case aimBody
-    case aimCoreX
-    case aimXLock
     case holoWeapons
     case holoCharacter
-    case avatarHead
-    case avatarBody
-    case avatarFull
-    case avatarRooms
-    case avatarEmotes
-    case compassSlot
 
     var id: String { rawValue }
 
     var displayName: String {
         switch self {
-        case .aimbotHead: return "Aim Head"
-        case .aimbotNeck: return "Aim Neck"
-        case .aimbotChest: return "Aim Chest"
-        case .aimbotDrag: return "Aim Drag"
-        case .aimlockFF: return "Aim Lock FF"
-        case .aimHeadFF: return "Aim Head FF"
+        case .aimbotHead: return "Aimbot Head"
+        case .aimbotNeck: return "Aimbot Neck"
+        case .aimbotChest: return "Aimbot Chest"
+        case .aimbotDrag: return "Aimbot Drag"
+        case .aimlockFF: return "Aim Lock"
+        case .aimHeadFF: return "Aim Power"
         case .aimMagic: return "Aim Magic"
         case .aimBody: return "Aim Body"
-        case .aimCoreX: return "Aim Core X"
-        case .aimXLock: return "Aim X Lock"
         case .holoWeapons: return "Holo Weapons"
         case .holoCharacter: return "Holo Character"
-        case .avatarHead: return "Avatar Head"
-        case .avatarBody: return "Avatar Body"
-        case .avatarFull: return "Avatar Full"
-        case .avatarRooms: return "Avatar Rooms"
-        case .avatarEmotes: return "Avatar Emotes"
-        case .compassSlot: return "Compass Slot"
         }
     }
 
@@ -90,31 +74,18 @@ enum FFCheatCategory: String, CaseIterable, Identifiable {
         case .aimHeadFF: return "scope"
         case .aimMagic: return "wand.and.stars"
         case .aimBody: return "figure.stand"
-        case .aimCoreX: return "bolt.fill"
-        case .aimXLock: return "lock.fill"
         case .holoWeapons: return "sparkle"
         case .holoCharacter: return "person.fill"
-        case .avatarHead: return "person.crop.circle"
-        case .avatarBody: return "figure.stand"
-        case .avatarFull: return "person.fill.viewfinder"
-        case .avatarRooms: return "house.fill"
-        case .avatarEmotes: return "face.smiling.fill"
-        case .compassSlot: return "compass.drawing"
         }
     }
 
     var section: FFCheatSection {
         switch self {
         case .aimbotHead, .aimbotNeck, .aimbotChest, .aimbotDrag,
-             .aimlockFF, .aimHeadFF, .aimMagic, .aimBody,
-             .aimCoreX, .aimXLock:
+             .aimlockFF, .aimHeadFF, .aimMagic, .aimBody:
             return .aimbot
         case .holoWeapons, .holoCharacter:
             return .visuals
-        case .avatarHead, .avatarBody, .avatarFull, .avatarRooms, .avatarEmotes:
-            return .avatar
-        case .compassSlot:
-            return .compass
         }
     }
 }
@@ -122,8 +93,6 @@ enum FFCheatCategory: String, CaseIterable, Identifiable {
 enum FFCheatSection: String, CaseIterable, Identifiable {
     case aimbot
     case visuals
-    case avatar
-    case compass
 
     var id: String { rawValue }
 
@@ -131,8 +100,6 @@ enum FFCheatSection: String, CaseIterable, Identifiable {
         switch self {
         case .aimbot: return "Aimbot"
         case .visuals: return "Visuals"
-        case .avatar: return "Avatar"
-        case .compass: return "Compass"
         }
     }
 
@@ -140,8 +107,6 @@ enum FFCheatSection: String, CaseIterable, Identifiable {
         switch self {
         case .aimbot: return "scope"
         case .visuals: return "eye.fill"
-        case .avatar: return "person.crop.circle"
-        case .compass: return "compass.drawing"
         }
     }
 }
@@ -157,18 +122,10 @@ struct FFCheatEntry: Identifiable {
 
 private func inferCategory(from featureID: String, name: String) -> FFCheatCategory {
     let lower = featureID.lowercased() + " " + name.lowercased()
-    if lower.contains("compassslot") || lower.contains("compass_slot") || lower.contains("compass slot") { return .compassSlot }
-    if lower.contains("avatarhead") || lower.contains("avatar_head") || lower.contains("avatar head") { return .avatarHead }
-    if lower.contains("avatarbody") || lower.contains("avatar_body") || lower.contains("avatar body") { return .avatarBody }
-    if lower.contains("avatarfull") || lower.contains("avatar_full") || lower.contains("avatar full") { return .avatarFull }
-    if lower.contains("avatarrooms") || lower.contains("avatar_rooms") || lower.contains("avatar rooms") { return .avatarRooms }
-    if lower.contains("avataremotes") || lower.contains("avatar_emotes") || lower.contains("avatar emotes") { return .avatarEmotes }
     if lower.contains("holo") || lower.contains("visual") || lower.contains("character") || lower.contains("skin") {
         if lower.contains("character") || lower.contains("personaje") { return .holoCharacter }
         return .holoWeapons
     }
-    if lower.contains("aimcorex") || lower.contains("aim_core_x") || lower.contains("aim core x") { return .aimCoreX }
-    if lower.contains("aimxlock") || lower.contains("aim_x_lock") || lower.contains("aim x lock") { return .aimXLock }
     if lower.contains("aimlock") { return .aimlockFF }
     if lower.contains("aimheadff") || lower.contains("aim_head_ff") { return .aimHeadFF }
     if lower.contains("magic") { return .aimMagic }
@@ -245,12 +202,12 @@ enum FFPatchCatalog {
         FFGameVariant.allCases.flatMap { entries(for: $0) }
     }
 
-    static func patchData(for entry: FFCheatEntry, forceRefresh: Bool = false) async throws -> Data {
+    static func patchData(for entry: FFCheatEntry) async throws -> Data {
         var featureKey = entry.featureID
         if let feature = await cloudFeatures.first(where: { $0.id == entry.featureID }),
            feature.files != nil {
             featureKey = "\(entry.featureID)_\(entry.variant.catalogKey)"
         }
-        return try await CloudPatchService.shared.fetchPatch(featureID: featureKey, forceRefresh: forceRefresh)
+        return try await CloudPatchService.shared.fetchPatch(featureID: featureKey)
     }
 }
