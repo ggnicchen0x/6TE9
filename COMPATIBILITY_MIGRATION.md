@@ -147,12 +147,31 @@ Profile supplied by the operator. Nothing below was run on the device.
 | iOS | 26.6.1, reported build `23G83` (not checked against an Apple build list from this machine) |
 | Compass path | bad_query. `ExploitSupportPolicy.supportsBadQuery` accepts 26.0 to 26.6.1 by version only, so the build string is not checked. |
 | Boot-safety expectations (from `GestaltBootSafetyPolicy` and the tests) | Enabling AOD, Dynamic Island, the 80% charge limit or the AI slot is refused. Turning any of them off is allowed. Boot chime and liquid glass stay fail-closed. |
-| Native Siri AI | `iPhone14,7` is not in `siriNativeModels`, so `applySiriAINative` refuses it. |
+| Native Siri AI | `iPhone14,7` has no `siriNativeModels` entry, so the native picker has no model for it (`GestaltRegionView.swift:21`). If the AI key is present, `applySiriAINative` also refuses the write through the boot gate (`GestaltRegionService.swift:263`). |
 | Next test | Build on GitHub Actions, install the IPA on this device, then check the bad_query grant path and the boot-safety refusals one by one. |
 
-Targets this device cannot cover: iOS 27.3 and 27.3.1 need a separate device on those builds.
+Targets this device does not cover: iOS 27.3 and 27.3.1. Testing on those is pending access to suitable hardware.
 
-Ownership and testing authorization: not confirmed. The operator's template field was left as a placeholder, so device testing is treated as unauthorized until that is confirmed.
+Ownership: operator-declared, not independently verified. The operator states this is a personal device and that it is available for authorized backward-compatibility testing. No hardware verification has been done.
+
+## Build validation (fifth pass, by reading only)
+
+No Swift toolchain is available here, so nothing in this section was compiled or run.
+
+- **Policy-test source list:** the three helpers in `Tests/run_policy_tests.sh` that this pass changed (`LaunchServicesStore`, `ContainerBrowserLogic`, `GestaltPlistMerge`) reference no type outside that list. the remaining matches are comments.
+- **LaunchServices fixtures:** traced by reading against `Tests/main.swift` (the 27.2/27.3 fixtures).
+  - `store272` maps only at bundle offset 0x0c and container offset 0x6c. `27.2` is the first layout with those offsets. the new 27.3 layouts repeat them and win only on strictly more containers or display names, so `27.2` keeps the result. the expected set includes `27.2`.
+  - `store273` validates only at bundle offset 0x14, which only `27.3b` reads. the expected result `27.3b` holds.
+  - the `maxRecordSize` change (0x25c to 0x260) shortens the scan window by 4 bytes at the tail of the file. neither fixture has a record there.
+- **New unit tests:** identity-attribute parsing, layout order, preferred-path helpers and the identity-key field-import block were traced against their implementations.
+- **Xattr reader:** the Darwin `getxattr` argument types in `ContainerIdentityResolver.readXattrData` were checked by reading.
+- **Call sites:** `readContainerMetadata` runs its xattr read without a grant at the system-directory site. the read returns nil there and the plist fallback still runs.
+- **Known limits, not changed:**
+  - a field import counts blocked identity keys inside `skipped` and does not name them.
+  - an identity key whose imported value equals the current value is still counted as blocked.
+  - the `27.3b-confirmed` and `27.3c-confirmed` labels and their "confirmed" comments are upstream claims. nothing here verifies them.
+  - `ContainerStore.swift` is compiled by Xcode only. the policy runner does not compile it.
+- **CI trigger:** `.github/workflows/build-unsigned-ipa.yml` runs on push and pull request for `3106` and `main`. a push of the compat branch does not start a build. the workflow exists on `main`, so `workflow_dispatch` with `--ref compat/boot-safety-gate-2026-12-28` should work. that command is untested.
 
 ## Build and CI
 
