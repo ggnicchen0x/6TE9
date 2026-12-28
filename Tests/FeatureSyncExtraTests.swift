@@ -2562,10 +2562,10 @@ func runExtraDGZ() {
     // Also panic from Panics directory / panicString without bug_type 115, and plain-text body after JSON header.
     let panicByFlag = DGZCrashCore.classify(bugType: "210", body: [:])
     expect(panicByFlag == .kernelPanic, "bug_type 210 classified kernelPanic per Erosion")
-    let plainPanicBody = Data(#"{"name":"kernel","bug_type":"109"}"#.utf8 + Data("\npanic(cpu 1): plain text panic body\n".utf8))
+    let plainPanicBody = Data(#"{"name":"kernel","bug_type":"109"}"#.utf8) + Data("\npanic(cpu 1): plain text panic body\n".utf8)
     let plainPanic = DGZCrashCore.parseIPS(plainPanicBody)
     expect(plainPanic?.category == .kernelPanic, "Plain-text panic body after JSON header parsed and classified kernelPanic")
-    let fromDir = DGZCrashCore.parseIPS(Data(#"{"name":"panic-full","bug_type":"109"}"#.utf8 + Data("\n".utf8)), fileName: "x.ips", fromPanicsDirectory: true)
+    let fromDir = DGZCrashCore.parseIPS(Data(#"{"name":"panic-full","bug_type":"109"}"#.utf8) + Data("\n".utf8), fileName: "x.ips", fromPanicsDirectory: true)
     expect(fromDir?.category == .kernelPanic, "Report from Panics directory classified kernelPanic")
 
     // Jetsam .ips (bug_type 298 + JETSAM namespace + termination reasons).
@@ -2597,7 +2597,7 @@ func runExtraDGZ() {
     expect(crashReport?.exceptionSummary.contains("EXC_CRASH") == true && crashReport?.exceptionCodes == "0x0000000000000000", "Exception summary and codes extracted")
     expect(crashReport?.topFrames.first == "__abort_with_payload (libsystem_kernel.dylib)", "faultingThread=1 (body) or metadata respected")
     // Faulting thread 1 selected from metadata when body lacks faultingThread:
-    let metaFT = Data(#"{"name":"FT","bug_type":"309","faultingThread":1}"#.utf8 + Data("\n".utf8) + #"{"usedImages":[{"name":"A"},{"name":"B"}],"threads":[{"frames":[{"imageIndex":0,"symbol":"zeroFrame"}]},{"frames":[{"imageIndex":1,"symbol":"chosenFrame"}]}]}"#.utf8)
+    let metaFT = Data(#"{"name":"FT","bug_type":"309","faultingThread":1}"#.utf8) + Data("\n".utf8) + Data(#"{"usedImages":[{"name":"A"},{"name":"B"}],"threads":[{"frames":[{"imageIndex":0,"symbol":"zeroFrame"}]},{"frames":[{"imageIndex":1,"symbol":"chosenFrame"}]}]}"#.utf8)
     let metaFTReport = DGZCrashCore.parseIPS(metaFT)
     expect(metaFTReport?.topFrames.first?.hasPrefix("chosenFrame") == true, "Metadata faultingThread selects the right thread")
     expect(crashReport?.topFrames.count == 3, "Up to 5 top frames returned")
@@ -2607,7 +2607,7 @@ func runExtraDGZ() {
     expect(DGZCrashCore.classify(bugType: "309", body: ["exceptionCodes": "EXC_BAD_ACCESS (SIGBUS)"]) == .appCrash, "SIGBUS in exceptionCodes -> appCrash")
 
     // Other category.
-    let otherReport = DGZCrashCore.parseIPS(Data(#"{"name":"stackshot","bug_type":"202"}"#.utf8 + Data("\n{\"foo\":1}".utf8)))
+    let otherReport = DGZCrashCore.parseIPS(Data(#"{"name":"stackshot","bug_type":"202"}"#.utf8) + Data("\n{\"foo\":1}".utf8))
     expect(otherReport?.category == .other, "Unmatched report -> other")
 
     // Corrupted JSON -> nil (never crashes).
