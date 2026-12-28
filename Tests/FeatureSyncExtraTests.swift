@@ -546,7 +546,8 @@ func runExtraKLX() {
     expectFalse(KLXCore.isEntryWithinBudget(uncompressedBytes: -1, remainingExpandedBytes: 1024), "negative entry size rejected")
     expect(KLXCore.fitsArchiveBudget(inputBytes: 1024, entryByteCounts: Array(repeating: 64, count: 256)), "256 small entries fit budget")
     expectFalse(KLXCore.fitsArchiveBudget(inputBytes: 1024, entryByteCounts: Array(repeating: 64, count: 257)), "257 entries exceed count budget")
-    expectFalse(KLXCore.fitsArchiveBudget(inputBytes: 1024, entryByteCounts: [25 * 1_048_576 / 2, 25 * 1_048_576 / 2]), "sum over 24MB rejected or per-entry cap caught")
+    let overSum: [Int64] = [25 * 1_048_576 / 2, 25 * 1_048_576 / 2]
+    expectFalse(KLXCore.fitsArchiveBudget(inputBytes: 1024, entryByteCounts: overSum), "sum over 24MB rejected or per-entry cap caught")
     let sixBy3: [Int64] = Array(repeating: 4 * 1_048_576, count: 6)
 
     // Check exact 24MB boundary explicitly (6 * 4MB = 24MB, fits; plus 1 byte exceeds).
