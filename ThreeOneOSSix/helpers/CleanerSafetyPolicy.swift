@@ -41,6 +41,7 @@ enum CleanerSafetyPolicy {
     /// protectedBundleIDs, extended for 3106).
     static let protectedBundleIDs: Set<String> = [
         "com.compass.app",
+        "com.qingtang.3106",
         "com.apple.springboard",
         "com.apple.Preferences",
         "com.apple.mobilephone",
