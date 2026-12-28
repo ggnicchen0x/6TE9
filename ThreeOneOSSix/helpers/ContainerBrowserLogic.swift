@@ -316,3 +316,37 @@ enum ApplicationBundleMetadataReader {
         )
     }
 }
+
+// MARK: - Container manager identity xattr (iOS 27.2+, read-only)
+
+enum ContainerIdentityAttribute {
+    /// Parses `com.apple.containermanager.identity` (WQFiles ad71115 format):
+    /// UTF-8 text lines (`v: 01`, `schema: 002`, `uuid: …`, `identifier: …`).
+    /// Exactly one well-formed, whitespace-free `identifier:` line is required.
+    static func parse(xattrData: Data) -> String? {
+        guard !xattrData.isEmpty, xattrData.count <= 4096,
+              let text = String(data: xattrData, encoding: .utf8) else {
+            return nil
+        }
+        var found: String?
+        // Foundation componentsSeparatedBy: splits CRLF too (\r\n is one
+        // Swift Character grapheme, so split(separator: "\n") misses it).
+        for raw in text.components(separatedBy: "\n") {
+            let line = String(raw).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard line.hasPrefix("identifier:") else { continue }
+            let value = String(line.dropFirst("identifier:".count))
+                .trimmingCharacters(in: .whitespaces)
+            guard !value.isEmpty,
+                  value.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else {
+                return nil
+            }
+            guard found == nil else { return nil }
+            found = value
+        }
+        return found
+    }
+}
+
+func parseContainerManagerIdentity(xattrData: Data) -> String? {
+    ContainerIdentityAttribute.parse(xattrData: xattrData)
+}

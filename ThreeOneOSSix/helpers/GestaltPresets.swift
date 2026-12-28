@@ -191,6 +191,7 @@ enum GestaltPresetError: Error, Equatable {
     case unsupportedValueType(key: String)
     case factoryBaselineProtected(key: String)
     case preserveOnly(key: String)
+    case blockedByBootSafety(key: String)
 }
 
 extension GestaltPresetError: LocalizedError {
@@ -204,6 +205,7 @@ extension GestaltPresetError: LocalizedError {
         case .factoryBaselineProtected: return "gestalt.presets.factory_protected"
         case .unsupportedValueType: return "gestalt.error.value"
         case .preserveOnly: return "gestalt.presets.preserve_only"
+        case .blockedByBootSafety: return "gestalt.presets.boot_blocked"
         }
     }
 }
@@ -376,6 +378,19 @@ enum GestaltPresetEngine {
                 explicitEdits: GestaltExplicitEdits.keys()
             )
             for key in keys {
+                // Boot-safety gate (ported from upstream 3.2.14): a boot
+                // capability may only be newly enabled on a verified machine.
+                let bootCurrent: Bool? = (cacheExtra[key] as? NSNumber)?.boolValue
+                    ?? GestaltCacheDataBridge.value(key, in: cacheDataContext)
+                if case .deny = GestaltBootSafetyPolicy.decide(
+                    key: key,
+                    machine: gestaltDeviceMachine(),
+                    osMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
+                    currentValue: bootCurrent,
+                    requested: enabled
+                ) {
+                    throw GestaltPresetError.blockedByBootSafety(key: key)
+                }
                 // Anti-bounce guard: the key must already exist on this
                 // device — as a CacheExtra entry OR a validated CacheData
                 // slot. Hardware/AI bits live only in the latter.

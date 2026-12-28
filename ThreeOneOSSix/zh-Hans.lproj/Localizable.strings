@@ -965,6 +965,7 @@
 "gestalt.category.intelligence" = "智能功能";
 "gestalt.category.advanced" = "高级";
 "gestalt.presets.title" = "Gestalt 预设库";
+"gestalt.presets.boot_blocked" = "该能力位在当前机型上未经验证，禁止在启动安全版本中启用；关闭或恢复原值不受限制。";
 "gestalt.presets.not_applicable" = "此设备缺少对应键，不可用（防止重启后缓存被重建）";
 "gestalt.presets.high_risk" = "高风险";
 "gestalt.preset.dynamicIsland.title" = "灵动岛";
@@ -1148,6 +1149,7 @@
 "gestalt.region.native_unavailable" = "此机型不在已核实映射表中，不提供原生模式。";
 "gestalt.region.ipad_native_note" = "iPad 原生模式仅支持已核实的 M4 机型。";
 "gestalt.region.experimental_header" = "实验模式（旧机型）";
+"gestalt.region.experimental_disabled_notice" = "旧机型全机机型伪装实验模式已永久停用（会导致面容/硬件身份异常与 Siri 语音资源错配）。请使用上方已验证的原生 Siri/地区选项。";
 "gestalt.region.experimental_apply" = "启用实验模式";
 "gestalt.region.experimental_confirm_title" = "高风险：实验模式";
 "gestalt.region.experimental_footer" = "伪装机型 + SiriMode=2。可能失去 Face ID、循环重启或需要恢复设备。仅在开启实验功能后可见。";
@@ -1221,6 +1223,7 @@
 "settings.experimental" = "实验功能";
 "settings.experimental_header" = "实验功能";
 "settings.experimental_footer" = "显示高风险实验流程（如 Siri AI 实验模式）。这些流程未经真机完整验证，最坏情况可能需要恢复设备。";
+"gestalt.region.error.boot_blocked" = "该操作会改写启动身份键，已被启动安全策略拒绝。";
 "gestalt.region.error.factory_baseline" = "AI 能力旗标出厂为关闭，按出厂基线保护拒绝写入（照片高质量消除会报错）。";
 "cleaner.progress" = "清理中 %lld/%lld · 已释放 %@ · 当前：%@";
 "preview.too_large" = "文件超过 200 MB，为避免长时间等待未预加载。可直接点文件用系统方式打开。";

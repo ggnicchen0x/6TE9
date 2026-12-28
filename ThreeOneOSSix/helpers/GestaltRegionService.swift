@@ -32,6 +32,7 @@ enum GestaltRegionError: Error, Equatable {
     case experimentalNotEligible
     case unknownPreset
     case factoryBaselineConflict
+    case blockedByBootSafety(key: String)
 }
 
 struct GestaltSiriModel: Identifiable, Equatable {
@@ -250,6 +251,17 @@ enum GestaltRegionService {
             )
             extra[GestaltKeys.modelNumber] = nativeModel.regulatory
             if extra[GestaltKeys.aiCapability] != nil {
+                // Boot-safety gate (ported from upstream 3.2.14): the AI bit
+                // may only be set on a machine verified to carry it natively.
+                if case .deny = GestaltBootSafetyPolicy.decide(
+                    key: GestaltKeys.aiCapability,
+                    machine: gestaltDeviceMachine(),
+                    osMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
+                    currentValue: (extra[GestaltKeys.aiCapability] as? NSNumber)?.boolValue,
+                    requested: true
+                ) {
+                    throw GestaltRegionError.blockedByBootSafety(key: GestaltKeys.aiCapability)
+                }
                 extra[GestaltKeys.aiCapability] = NSNumber(value: true)
             }
             root["CacheExtra"] = extra
@@ -266,13 +278,21 @@ enum GestaltRegionService {
     /// only (iPhone 11..17 families without native AI, or the verified M4
     /// iPads), unknown machines refused before any write.
     static func applySiriAIExperimental(spoofModel: GestaltSiriModel) throws {
+        // Permanently fail-closed, matching upstream 3.2.14: product/board/CPU
+        // spoofing corrupts Face ID and the Siri voice resources. The original
+        // body is kept below under #if false so it can be re-audited, not run.
+        _ = spoofModel
+        throw GestaltRegionError.blockedByBootSafety(key: GestaltKeys.aiCapability)
+        #if false
         let osMajor = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
         guard osMajor >= 27 else {
             throw GestaltRegionError.experimentalRequiresIOS27
         }
         let machine = gestaltDeviceMachine()
-        let family = Int(machine.dropFirst(6).prefix(while: { $0.isNumber })) ?? 0
-        let isPad = machine.hasPrefix("iPad")
+        // Non-iPhone strings (Mac, iPod, unknown) yield family 0, which the
+        // range check below rejects instead of reading their digits as a family.
+        let family = DeviceCPU.iPhoneFamily(machine: machine) ?? 0
+        let isPad = DeviceCPU.isIPad(machine: machine)
 
         let eligible: Bool
         if isPad {
@@ -353,6 +373,7 @@ enum GestaltRegionService {
             try GestaltPlistIO.writeRoot(root, reason: "siri-ai-exp:\(spoofModel.id)")
         }
         SoundEffects.play(.warning)
+        #endif
     }
 
     // MARK: - Restore
@@ -385,6 +406,7 @@ extension GestaltRegionError: LocalizedError {
         case .experimentalRequiresIOS27: return "gestalt.region.error.needs_ios27"
         case .experimentalNotEligible: return "gestalt.region.error.not_eligible"
         case .factoryBaselineConflict: return "gestalt.region.error.factory_baseline"
+        case .blockedByBootSafety: return "gestalt.region.error.boot_blocked"
         case .unknownPreset: return "gestalt.error.value"
         }
     }

@@ -1817,6 +1817,18 @@ expect(DeviceCPU.typhoonFamily == 0x2C91A47E, "Typhoon literal matches Apple's h
 expectFalse(DeviceCPU.isA10(family: 0x07D34B9F), "Vortex/Tempest (A12) is not A10")
 expectFalse(DeviceCPU.isA10(family: nil), "unreadable cpu family is not A10")
 
+// hw.machine parsing: a non-iPhone product must never yield an iPhone family.
+expect(DeviceCPU.iPhoneFamily(machine: "iPhone12,1") == 12, "iPhone12,1 is family 12")
+expect(DeviceCPU.iPhoneFamily(machine: "iPhone15,4") == 15, "iPhone15,4 is family 15")
+expect(DeviceCPU.iPhoneFamily(machine: "Mac14,2") == nil, "Mac14,2 is not an iPhone")
+expect(DeviceCPU.iPhoneFamily(machine: "iPad13,8") == nil, "iPad13,8 is not an iPhone")
+expect(DeviceCPU.iPhoneFamily(machine: "iPod9,1") == nil, "iPod9,1 is not an iPhone")
+expect(DeviceCPU.iPhoneFamily(machine: "iPhone") == nil, "bare iPhone has no family")
+expect(DeviceCPU.iPhoneFamily(machine: "iPhone0,1") == nil, "family 0 is rejected")
+expect(DeviceCPU.iPhoneFamily(machine: "") == nil, "empty machine has no family")
+expect(DeviceCPU.isIPad(machine: "iPad13,8"), "iPad13,8 is an iPad")
+expectFalse(DeviceCPU.isIPad(machine: "iPhone15,4"), "iPhone15,4 is not an iPad")
+
 // Rejection copy: A10+iOS 17 must produce its own explanation rather than the
 // generic "iOS X is unsupported" text, which would wrongly imply an OS update
 // is the fix.
@@ -2082,6 +2094,173 @@ expectFalse(ExploitSupportPolicy.requiresExplicitUnlock(isKernelBackend: false, 
             "bad_query / worse_query never need an unlock")
 expectFalse(ExploitSupportPolicy.requiresExplicitUnlock(isKernelBackend: false, hasAccess: true),
             "a working system backend needs no unlock either")
+
+// MARK: - Gestalt boot safety (ported from upstream 3.2.14)
+
+expect(GestaltBootSafetyPolicy.classify(GestaltBootSafetyPolicy.IdentityKey.productType) == .identity,
+       "product type is an identity key")
+expect(GestaltBootSafetyPolicy.classify(GestaltBootSafetyPolicy.IdentityKey.artwork) == .identity,
+       "artwork container is an identity key")
+expect(GestaltBootSafetyPolicy.classify(GestaltBootSafetyPolicy.CapabilityKey.dynamicIsland) == .bootCapability,
+       "dynamic island is a boot capability")
+expect(GestaltBootSafetyPolicy.classify("UIParallaxCapability") == .runtime,
+       "a harmless cache key stays runtime")
+
+for key in GestaltBootSafetyPolicy.IdentityKey.bootCritical {
+    expect(GestaltBootSafetyPolicy.decide(
+        key: key, machine: "iPhone16,1", osMajor: 27,
+        currentValue: true, requested: false
+    ) == .deny(.identityKey), "boot identity key \(key) is never writable")
+}
+for key in GestaltBootSafetyPolicy.IdentityKey.all {
+    expect(GestaltBootSafetyPolicy.isProtectedFieldKey(key),
+           "field editor protects identity key \(key)")
+}
+
+// Capability direction rules.
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.dynamicIsland,
+    machine: "iPhone12,1", osMajor: 18, currentValue: false, requested: true
+) == .deny(.unverifiedCapability),
+       "enabling dynamic island on an unsupported phone is refused")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.dynamicIsland,
+    machine: "iPhone16,1", osMajor: 18, currentValue: false, requested: true
+) == .allow,
+       "enabling dynamic island on a native phone is allowed")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.aod,
+    machine: "iPhone16,1", osMajor: 27, currentValue: true, requested: false
+) == .allow,
+       "turning AOD off is always allowed (recovery)")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.aod,
+    machine: "iPhone16,1", osMajor: 27, currentValue: true, requested: true
+) == .allow,
+       "leaving a native capability on is a no-op")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.aod,
+    machine: "iPhone12,1", osMajor: 18, currentValue: false, requested: true
+) == .deny(.unverifiedCapability),
+       "enabling AOD on an unsupported phone is refused")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.appIntelligence,
+    machine: "iPhone16,1", osMajor: 18, currentValue: false, requested: true
+) == .allow,
+       "native AI hardware may enable the AI slot")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.appIntelligence,
+    machine: "iPhone14,7", osMajor: 18, currentValue: false, requested: true
+) == .deny(.unverifiedCapability),
+       "non-AI hardware may not enable the AI slot")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.liquidGlassLowPower,
+    machine: "iPhone16,1", osMajor: 27, currentValue: false, requested: true
+) == .deny(.unverifiedCapability),
+       "liquid glass stays fail-closed until verified")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.bootChime,
+    machine: "iPhone16,1", osMajor: 27, currentValue: false, requested: true
+) == .deny(.unverifiedCapability),
+       "boot chime stays fail-closed on every machine")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.stageManager,
+    machine: "iPad16,3", osMajor: 27, currentValue: false, requested: true
+) == .allow,
+       "M-series iPads may enable stage manager")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.stageManager,
+    machine: "iPad8,1", osMajor: 18, currentValue: false, requested: true
+) == .deny(.unverifiedCapability),
+       "older iPads may not enable stage manager")
+expect(GestaltBootSafetyPolicy.decideValueWrite(
+    key: GestaltBootSafetyPolicy.IdentityKey.productType
+) == .deny(.identityKey),
+       "value writes to boot identity keys are refused")
+expect(GestaltBootSafetyPolicy.classify(
+    GestaltBootSafetyPolicy.IdentityKey.modelNumber
+) == .runtime, "regulatory model number is not a boot identity key")
+expect(GestaltBootSafetyPolicy.isProtectedFieldKey(
+    GestaltBootSafetyPolicy.IdentityKey.modelNumber
+), "field editor still protects the regulatory model number")
+expect(GestaltBootSafetyPolicy.decideValueWrite(
+    key: "UIParallaxCapability"
+) == .allow, "value writes to runtime keys stay allowed")
+
+// MARK: - Container identity, LaunchServices layouts, field-import gate (ported from upstream 3.2.14)
+do {
+    func attrData(_ s: String) -> Data { Data(s.utf8) }
+    expect(ContainerIdentityAttribute.parse(xattrData: attrData("v: 01\nschema: 002\nuuid: 1234\nidentifier: com.example.app\n")) == "com.example.app",
+           "container identity xattr yields the identifier line")
+    expect(ContainerIdentityAttribute.parse(xattrData: attrData("v: 01\r\nidentifier: com.crlf.app\r\n")) == "com.crlf.app",
+           "container identity xattr tolerates CRLF line endings")
+    expect(ContainerIdentityAttribute.parse(xattrData: attrData("identifier: com.a.one\nidentifier: com.a.two\n")) == nil,
+           "container identity xattr with two identifier lines is refused")
+    expect(ContainerIdentityAttribute.parse(xattrData: attrData("identifier: com.bad app\n")) == nil,
+           "container identity xattr with whitespace in the value is refused")
+    expect(ContainerIdentityAttribute.parse(xattrData: attrData("identifier:   \n")) == nil,
+           "container identity xattr with an empty value is refused")
+    expect(ContainerIdentityAttribute.parse(xattrData: Data()) == nil,
+           "empty container identity xattr is refused")
+
+    let layoutLabels = LaunchServicesStore.candidateLayoutLabels
+    if let early = layoutLabels.firstIndex(of: "27.3c"),
+       let confirmed = layoutLabels.firstIndex(of: "27.3b-confirmed") {
+        expect(early < confirmed, "confirmed 27.3 layouts are appended after the earlier candidates")
+    } else {
+        expect(false, "27.3c and 27.3b-confirmed layout labels are registered")
+    }
+    expect(layoutLabels.contains("27.3t"), "27.3t candidate layout is registered")
+
+    expect(LaunchServicesStore.preferredExistingPath(among: ["", "/a", "/b"], fileExists: { $0 == "/b" }) == "/b",
+           "preferred existing path skips empty and missing candidates")
+    expect(LaunchServicesStore.preferredExistingPath(among: ["/a"], fileExists: { _ in false }) == nil,
+           "preferred existing path is nil when no candidate exists")
+    expect(LaunchServicesStore.preferredExistingBundlePath(among: ["/x/Folder", "/y/Demo.app"], fileExists: { _ in true }) == "/y/Demo.app",
+           "bundle path preference keeps only .app candidates")
+
+    let identityCurrent: [String: Any] = [
+        "CacheUUID": "ABCD-1234",
+        "CacheExtra": ["h9jDsbgj7xIVeIQ8S3/X3Q": "iPhone16,1"],
+    ]
+    let identityImported: [String: Any] = [
+        "CacheUUID": "ABCD-1234",
+        "CacheExtra": ["h9jDsbgj7xIVeIQ8S3/X3Q": "iPhone17,1"],
+    ]
+    let identityImport = try? GestaltPlistMerge.mergingFieldImport(
+        current: identityCurrent, imported: identityImported
+    )
+    let identityExtra = (identityImport?.root["CacheExtra"] as? [String: Any]) ?? [:]
+    expect((identityExtra["h9jDsbgj7xIVeIQ8S3/X3Q"] as? String) == "iPhone16,1",
+           "field import cannot overwrite the productType identity key")
+    expect(identityImport?.blocked == ["h9jDsbgj7xIVeIQ8S3/X3Q"],
+           "field import reports the blocked identity key")
+}
+
+// MARK: - Declared test device: iPhone14,7 on iOS 26.6.1 (not device-tested)
+do {
+    let device = "iPhone14,7"
+    expect(GestaltBootSafetyPolicy.decide(
+        key: GestaltBootSafetyPolicy.CapabilityKey.aod,
+        machine: device, osMajor: 26, currentValue: false, requested: true
+    ) == .deny(.unverifiedCapability),
+           "iPhone14,7 (26.6.1): AOD enable is refused")
+    expect(GestaltBootSafetyPolicy.decide(
+        key: GestaltBootSafetyPolicy.CapabilityKey.dynamicIsland,
+        machine: device, osMajor: 26, currentValue: false, requested: true
+    ) == .deny(.unverifiedCapability),
+           "iPhone14,7 (26.6.1): Dynamic Island enable is refused")
+    expect(GestaltBootSafetyPolicy.decide(
+        key: GestaltBootSafetyPolicy.CapabilityKey.chargeLimit,
+        machine: device, osMajor: 26, currentValue: false, requested: true
+    ) == .deny(.unverifiedCapability),
+           "iPhone14,7 (26.6.1): 80% charge limit enable is refused")
+    expect(GestaltBootSafetyPolicy.decide(
+        key: GestaltBootSafetyPolicy.CapabilityKey.aod,
+        machine: device, osMajor: 26, currentValue: true, requested: false
+    ) == .allow,
+           "iPhone14,7 (26.6.1): turning AOD off is allowed")
+}
 
 if failures == 0 {
     print("PASS: \(checks) policy checks")

@@ -946,6 +946,7 @@
 "gestalt.category.intelligence" = "인텔리전스";
 "gestalt.category.advanced" = "고급";
 "gestalt.presets.title" = "Gestalt 프리셋";
+"gestalt.presets.boot_blocked" = "이 기능은 현재 기기에서 검증되지 않아 부팅 안전 빌드에서 켤 수 없습니다. 끄기와 원래 값 복원은 허용됩니다.";
 "gestalt.presets.not_applicable" = "이 기기에서 키가 없습니다. 재시동 후 캐시 재구축을 피하려고 비활성화되었습니다";
 "gestalt.presets.high_risk" = "높은 위험";
 "gestalt.field.title" = "CacheExtra 필드 편집기";
@@ -1009,6 +1010,7 @@
 "gestalt.region.native_unavailable" = "이 기기는 검증된 매핑에 없어 기본 모드를 사용할 수 없습니다.";
 "gestalt.region.ipad_native_note" = "iPad 기본 모드는 검증된 M4 모델만 지원합니다.";
 "gestalt.region.experimental_header" = "실험적 (구형 기기)";
+"gestalt.region.experimental_disabled_notice" = "구형 기기 전체 모델 위장 실험 모드는 하드웨어 신원과 음성 리소스를 손상시키므로 영구적으로 중단되었습니다. 위의 검증된 기본 Siri/지역 옵션을 사용하세요.";
 "gestalt.region.experimental_apply" = "실험 모드 활성화";
 "gestalt.region.experimental_confirm_title" = "높은 위험: 실험 모드";
 "gestalt.region.experimental_footer" = "모델 식별자를 스푸핑하고 SiriMode=2로 설정합니다. Face ID 손실, 부팅 루프 또는 기기 복원이 필요할 수 있습니다. 실험 기능을 활성화할 때까지 숨겨집니다.";
@@ -1202,6 +1204,7 @@
 "settings.experimental" = "실험 기능";
 "settings.experimental_header" = "실험 기능";
 "settings.experimental_footer" = "고위험 실험 흐름(예: Siri AI 실험 모드)을 표시합니다. 이러한 흐름은 하드웨어에서 완전히 검증되지 않았으며, 최악의 경우 기기 복원이 필요할 수 있습니다.";
+"gestalt.region.error.boot_blocked" = "이 작업은 부팅 신원 키를 다시 쓰므로 부팅 안전 정책에서 거부되었습니다.";
 "gestalt.region.error.factory_baseline" = "AI 기능 플래그는 출하 시 꺼져 있으며, 출하 기준 규칙에 따라 쓰기가 거부됩니다(사진 고품질 정리가 중단됨).";
 "cleaner.progress" = "정리 중 %lld/%lld · 확보됨 %@ · 현재: %@";
 "preview.too_large" = "파일이 200MB를 초과하여 긴 대기를 피하려고 미리 로드하지 않았습니다. 대신 직접 여세요.";

@@ -965,6 +965,7 @@
 "gestalt.category.intelligence" = "Intelligence";
 "gestalt.category.advanced" = "Advanced";
 "gestalt.presets.title" = "Gestalt Presets";
+"gestalt.presets.boot_blocked" = "This capability is not verified for the current machine and cannot be enabled in the boot-safety build; disabling or restoring the original value stays allowed.";
 "gestalt.presets.not_applicable" = "Keys missing on this device; disabled to avoid a cache rebuild after restart";
 "gestalt.presets.high_risk" = "High risk";
 "gestalt.field.title" = "CacheExtra Field Editor";
@@ -1028,6 +1029,7 @@
 "gestalt.region.native_unavailable" = "This machine is not in the verified mapping; native mode is unavailable.";
 "gestalt.region.ipad_native_note" = "iPad native mode supports only the verified M4 models.";
 "gestalt.region.experimental_header" = "Experimental (older devices)";
+"gestalt.region.experimental_disabled_notice" = "Full-device model spoofing (experimental mode) is permanently retired because it corrupts hardware identity and voice resources. Use the verified native Siri/region options above.";
 "gestalt.region.experimental_apply" = "Enable experimental mode";
 "gestalt.region.experimental_confirm_title" = "High risk: experimental mode";
 "gestalt.region.experimental_footer" = "Spoofs model identifiers + SiriMode=2. May lose Face ID, boot-loop, or require a device restore. Hidden until experimental features are enabled.";
@@ -1221,6 +1223,7 @@
 "settings.experimental" = "Experimental features";
 "settings.experimental_header" = "Experimental features";
 "settings.experimental_footer" = "Shows high-risk experimental flows (e.g. Siri AI experimental mode). These flows are not fully verified on hardware; the worst case may require a device restore.";
+"gestalt.region.error.boot_blocked" = "This operation would rewrite a boot identity key and was refused by the boot-safety policy.";
 "gestalt.region.error.factory_baseline" = "The AI capability flag ships OFF at the factory; the write is refused under the factory-baseline rule (photos high-quality Clean Up would break).";
 "cleaner.progress" = "Cleaning %lld/%lld · freed %@ · now: %@";
 "preview.too_large" = "The file exceeds 200 MB and was not preloaded to avoid a long wait. Open it directly instead.";
