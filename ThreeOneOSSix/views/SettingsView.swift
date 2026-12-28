@@ -8,6 +8,9 @@ struct SettingsView: View {
     @AppStorage("sound.effects.enabled") private var soundEffectsEnabled = true
     @AppStorage("compass.unlock_degree") private var unlockDegree: Int = 0
     @State private var isLoggedIn = ByteAuthService.shared.isLoggedIn
+    @State private var updateStatus: String?
+    @State private var updateURL: URL?
+    @State private var isCheckingUpdate = false
 
     var body: some View {
         NavigationStack {
@@ -83,6 +86,49 @@ struct SettingsView: View {
                     Text("Point your device to this heading to unlock the app. Default is 0\u{00B0} (North).")
                 }
 
+                Section {
+                    LabeledContent("Version", value: "v\(appVersion)")
+                    Button {
+                        checkUpdateManually()
+                    } label: {
+                        HStack {
+                            Label(
+                                language.text("settings.check_update"),
+                                systemImage: "arrow.triangle.2.circlepath"
+                            )
+                            Spacer()
+                            if isCheckingUpdate {
+                                ProgressView().scaleEffect(0.8)
+                            }
+                        }
+                    }
+                    .disabled(isCheckingUpdate)
+                    if let status = updateStatus {
+                        if let url = updateURL {
+                            Link(destination: url) {
+                                Text(status).font(.footnote).foregroundStyle(AppTheme.accent)
+                            }
+                        } else {
+                            Text(status).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                } header: {
+                    Text(language.text("settings.update_header"))
+                } footer: {
+                    Text(language.text("settings.update_footer"))
+                }
+
+                Section {
+                    NavigationLink {
+                        BackupCenterView()
+                    } label: {
+                        Label(
+                            language.text("backup.title"),
+                            systemImage: "externaldrive.badge.timemachine"
+                        )
+                    }
+                }
+
                 Section(language.text("common.device")) {
                     LabeledContent(language.text("dashboard.hardware_model"), value: AppInfo.displayMachineName)
                     LabeledContent(language.text("settings.ios_version"), value: "\(AppInfo.osVersion) (\(AppInfo.osBuild))")
@@ -130,6 +176,41 @@ struct SettingsView: View {
     }
 
     private var appVersion: String { AppInfo.appVersion }
+
+    private func checkUpdateManually() {
+        isCheckingUpdate = true
+        updateStatus = nil
+        updateURL = nil
+        Task {
+            let outcome = await AppUpdateChecker.checkWithOutcome(force: true)
+            await MainActor.run {
+                isCheckingUpdate = false
+                switch outcome {
+                case .updateAvailable(let offer):
+                    updateStatus = language.text("settings.update_new", offer.version)
+                    updateURL = offer.url
+                case .maintenance(let msg):
+                    updateStatus = msg
+                    updateURL = nil
+                case .upToDate:
+                    updateStatus = language.text("settings.update_latest")
+                    updateURL = nil
+                case .failure(let reason):
+                    switch reason {
+                    case .offline:
+                        updateStatus = language.text("update.failure.offline")
+                    case .httpStatus(let code):
+                        updateStatus = language.text("update.failure.http", Int64(code))
+                    case .badResponse:
+                        updateStatus = language.text("update.failure.bad_response")
+                    case .other(let detail):
+                        updateStatus = language.text("update.failure.other") + " " + detail
+                    }
+                    updateURL = nil
+                }
+            }
+        }
+    }
 
     private func cardinalName(for deg: Double) -> String {
         CompassDirection.cardinalName(for: deg)
