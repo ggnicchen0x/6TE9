@@ -1,0 +1,124 @@
+# Compatibility Migration Report
+
+Project: `3106-main` (the Compass project; the request named `3105-main`, which does not exist in the workspace, so this report treats it as `3106-main`).
+Upstream reference: `3106 latest`, v3.2.14 (build 43), dated 2026-12-28, per `update.json` and `CHANGELOG.md`. The upstream folder has no `.git`, so no upstream commit hash is available.
+Rollback checkpoint: git tag `pre-compat-migration-2026-12-28` on commit `fdb46d5`, created before any work in this pass.
+
+## Summary
+
+**Update (second pass):** the changes below are on branch `compat/ios-device-detection-2026-12-28` (commit `2784b17`), pushed to `origin`. They are not merged into `main`.
+
+- Fixed `hw.machine` parsing for Siri AI eligibility: `GestaltRegionService` read the iPhone family by dropping six characters without checking the `iPhone` prefix, so `Mac14,2` parsed as family 14. The parsing now lives in pure `DeviceCPU.iPhoneFamily(machine:)` and `DeviceCPU.isIPad(machine:)`, which return nil for non-iPhone product lines. Regression assertions were added to `Tests/main.swift`.
+- CI runner changed from `macos-15-intel` to `macos-15`. Scheme `Compass`, output names and packaging are unchanged.
+
+The rest of this report is from the first pass. Its "no source changes" statement applies only to that pass. Nothing in this report is a build or runtime result. This machine runs Windows and has no Xcode, so no Swift, Objective-C or C code was compiled and no iOS device was tested.
+
+## Protected files
+
+Protected means ImGui-free custom UI, authentication and licensing, backend, branding, and custom Swift views. SHA-256 baseline for 23 files was recorded before any work in this pass and is stored outside the repository. The files are `ByteLoginView`, `ByteAuthService`, `ByteSplashView`, `CompassHome/Lock/SupportView`, `FFAccountView`, `FFCheatHubView`, `CloudPatchService`, `FFPatchCatalog`, `HeadingManager`, `App.swift`, `ContentView.swift`, `DesignSystem.swift`, `Info.plist`, the entitlements file, and the asset catalog. Because no code was modified, all protected files are unchanged. Re-running the hash comparison after this report was written should show the same values.
+
+Note: `ImGui` does not exist in this project. The project is a SwiftUI and Objective-C app, so no ImGui files are tracked.
+
+## Files
+
+Modified: none.
+Added: `COMPATIBILITY_MIGRATION.md` (this file).
+Removed: none.
+Unchanged: every other tracked file.
+
+## Upstream changes and why each one was not migrated
+
+| Upstream change | Where it lives | Dependency | Decision |
+|---|---|---|---|
+| Kernel build allowlist (`kernelBuildAllowlist`, `isKernelBuildAllowed`) and `kAllowedKernelBuilds` in `offsets.m` | `SupportPolicy.swift`, `offsets.m` | Kernel chain offsets per Apple build | Not migrated. Exploit-dependent. Main has neither table. |
+| Positive SoC allowlist (`isKernelSoCFamilyAllowed`) | `SupportPolicy.swift` | Kernel offset branches per SoC | Not migrated. Exploit-dependent. Main's `DeviceCPU.swift` keeps only the A10 check. |
+| `KernelChainPolicy`, `ExploitRetryPolicy` (dirty-kernel lockout, full/limited/failed verdict) | `SupportPolicy.swift` | Kernel chain results | Not migrated. Exploit-dependent. |
+| worse_query extended to 26.7.3, hotd0g fallback for 27.3.1+ and `24C` builds | `SupportPolicy.swift`, `Hotd0gAccess.swift`, `worse_query.*` | Apple-patched sandbox access bugs | Not migrated. Exploit-dependent. |
+| IOSurface UAF probe and runner | `IOSurfaceUAFProbe.swift`, `iosurface_uaf_probe.*`, `IOSurfaceUAFRunner.swift` | Kernel primitive detection | Not migrated. Exploit-dependent. |
+| Kernel chain auto-run at startup and unlock flow changes | `App.swift`, `UnlockView.swift`, `KernelExploit.swift` | Kernel chain | Not migrated. Exploit-dependent. Main's `App.swift` and `UnlockView.swift` are protected. |
+| Ad-lock feature (`AdLock*`, `AdSniffer*`, `.erosion_adlock` placeholders) | Multiple helpers and views | None on compatibility | Not migrated. Feature work, not compatibility. |
+| Update source moved to Gitee (3.2.10, 3.2.11) | `AppUpdateChecker.swift` | Distribution channel | Not migrated. Changing the update endpoint is a product decision, and main's branding and update flow are protected. |
+| `FileDocumentPicker` wrapper for `.fileImporter` failures in self-signed environments (3.2.12) | `MigrationView`, `KeypadThemeView`, `MigrationConfigBackupView` | Custom Swift views | Not migrated. Main already has a `UIDocumentPicker` wrapper in `FileBrowserView.swift`. The three call-site views differ from upstream by 19 to 56 diff lines, so they are customized and protected. |
+| Region key priority, `RegionInfoFromSysconfig` (3.2.8 upstream and later) | `GestaltRegionService.swift`, `GestaltKeys.swift` | None | Already present in main (`RegionInfoFromSysconfig` appears in 6 main files). No change needed. |
+| CacheData hardware bit slots | `MobileGestaltService.swift`, `MGCacheLayout.swift` | None | Already present in main (`CacheData` appears in 7 main files). No change needed. |
+| Device CPU A10 family constant `0x67CEEE93` | `DeviceCPU.swift` | None | Already correct in main, identical to upstream. No change needed. |
+| CI workflow | `.github/workflows/build-unsigned-ipa.yml` | Runner image and scheme names | Not changed. See below. |
+| Log tag `[NXVD/...]` in `Utils.swift` | `Utils.swift` | Branding | Not changed. Main's tag is protected branding. |
+
+## Device and CPU compatibility matrix
+
+Source: values read from code and from the upstream changelog. Nothing here was run on hardware.
+
+| Item | Main (`3106-main`) | Upstream v3.2.14 | Status |
+|---|---|---|---|
+| Deployment target | iOS 16.0 (4 target entries) | iOS 16.0 | Same |
+| A10 Hurricane family constant | `0x67CEEE93` | `0x67CEEE93` | Same, correct |
+| A10 on iOS 17 | Refused in Swift and C | Refused in Swift and C | Same |
+| Positive SoC allowlist for kernel offsets | None | A12 `0x07d34b9f`, A13 `0x462504d2`, A14/M1 `0x1b588bb3`, A15/M2 `0xda33d83d`, A16 `0x8765edea`, A17 `0x2876f5b5`; A18 and M-series per upstream comment; A10 on iOS 18 only | Not migrated (exploit-dependent). Upstream values are not hardware-verified here. |
+
+## iOS version compatibility matrix
+
+Compatibility means the kernel chain or sandbox-access backend is listed for that version in the source. Verified means the upstream changelog reports hardware testing. The matrix does not assume any version beyond what the source lists.
+
+| iOS range | Backend | Main (`3106-main`) | Upstream v3.2.14 | Verified on hardware (per upstream changelog) |
+|---|---|---|---|---|
+| 17.0 to 17.7.x | Kernel chain | Listed (A10 refused) | Listed, per-build allowlist | Upstream reports iOS 17.5.1 (iPhone15,4) |
+| 18.0 to 18.7.1 | Kernel chain | Listed | Listed, per-build allowlist | Not reported |
+| 18.7.2 and later 18.x | Kernel chain | Refused (patched) | Refused (patched) | Not applicable |
+| 26.0 to 26.6.1 | bad_query | Listed | Listed | Not reported |
+| 26.7 to 26.7.2 | worse_query | Listed | Listed | Not reported |
+| 26.7.3 | worse_query | Not listed | Listed | Not reported |
+| 27.0 to 27.2.x | worse_query, then hotd0g fallback | worse_query (27.0 to 27.2 unconditional) | worse_query with hotd0g fallback | Not reported |
+| 27.3 beta 1 (`24C5037i`) | worse_query | Listed | Listed | Operator-verified (main `verifiedIOS27Builds`) |
+| 27.3 beta 2 and later, 27.3.x | worse_query blocked; hotd0g | Blocked (not whitelisted) | hotd0g route, `24C` builds | Not reported |
+
+Main never lists 27.3.1 or any build beyond `24C5037i`. The table does not claim support for any unlisted version.
+
+## Exploit-dependent components: dependencies and authorization
+
+Each item below needs an authorization and verification step before any change. This pass made no change to them.
+
+1. **Kernel chain** (`kexploit/*`, `KernelExploit.swift`, `App.swift` auto-run, `UnlockView.swift`). Depends on Apple kernel bugs (CVE-2025-43510 and CVE-2025-43520, per `SupportPolicy.swift` comments) and on per-build XNU offsets in `offsets.m`. Changing it means changing kernel memory offsets and exploit primitives. Authorization needed: a written scope for the target devices and builds, and confirmation that the work is for devices you own or are authorized to test.
+2. **worse_query / bad_query / hotd0g** (`exploit/*`, `Hotd0gAccess.swift`). Depends on sandbox-access bugs that Apple patched in specific builds. Extending it to 27.3.1 or later means new per-build behavior. Authorization needed: the same as item 1.
+3. **IOSurface UAF probe** (`IOSurfaceUAFProbe.swift`, `iosurface_uaf_probe.*`). A kernel primitive detection test. It reports whether user-space control of IOSurface registration is possible, and it is not a verified exploit. Authorization needed: same as item 1.
+
+Items 1 to 3 are not migrated. The request asked for each to be documented before any change, and no change was made.
+
+## Build and CI
+
+Workflow file: `.github/workflows/build-unsigned-ipa.yml` (unchanged).
+
+Main uses runner `macos-15-intel` and scheme `Compass`. Upstream uses `macos-15` and scheme `3106`. Main's scheme name and bundle names are protected, so they are kept. The runner image was not changed. Whether `macos-15-intel` is still available is not verified from this machine. Check the GitHub Actions runner list before any change, and switch to `macos-15` only if the Intel image is no longer available.
+
+Build verification status: **not built here**. The workflow compiles on a macOS runner, which this machine does not have. The release-gate sentinel in the workflow is unchanged.
+
+Exact GitHub Actions instructions:
+
+1. Open the Actions tab of the repository and select "Build unsigned IPA".
+2. Click "Run workflow" and choose the branch (main or 3106). Or push to `main` or `3106`.
+3. The job runs `bash Tests/run_policy_tests.sh`, then the Release build with `-scheme Compass`, then packages `Compass-<version>-unsigned.ipa`, then checks the sentinel.
+4. Download the `Compass-unsigned-ipa` artifact from the run page.
+
+To trigger from a terminal with the GitHub CLI:
+
+```powershell
+gh workflow run build-unsigned-ipa.yml --ref main
+```
+
+## Remaining limitations and blockers
+
+- No compatibility improvement was migrated in this pass. All upstream gains for iOS 26.7 and later are exploit-dependent. Each needs the authorization described above.
+- The request named `3105-main`. No such folder exists. This report assumes `3106-main`. If `3105-main` is a different project, send its path and this report will be redone against it.
+- The Gitee update source (upstream 3.2.10 and 3.2.11) is not migrated. Main's update endpoint and branding are protected, and a channel change is a product decision.
+- Swift, Objective-C and C compile status is unknown. Nothing was compiled.
+- Runtime compatibility is unknown for every version listed above. No device was tested here.
+
+## Checks to run first
+
+1. Confirm the protected-file hashes match the baseline recorded for this pass.
+2. Run the GitHub Actions build (instructions above) and confirm the job passes.
+3. Confirm `macos-15-intel` is still an available runner.
+
+## Verify on device
+
+Verification on a device is not possible from this machine. Nothing in this section has been run.
