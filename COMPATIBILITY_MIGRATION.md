@@ -137,6 +137,23 @@ Security status: hotd0g is a sandbox escape for named iOS builds. Porting or mod
 - **Restricted, IOSurface UAF probe:** `exploit/iosurface_uaf_probe.*`, `IOSurfaceUAFProbe.swift`, `IOSurfaceUAFRunner.swift`, and the IOKit link.
 - **Authorization needed before any of the above is modified:** a written scope from the owner, a device test plan for the named builds, and the GPL-3.0 attribution entry.
 
+## Declared test device (not verified)
+
+Profile supplied by the operator. Nothing below was run on the device.
+
+| Field | Value |
+|---|---|
+| Model | iPhone 14, `iPhone14,7`, Apple A15 Bionic, ARM64e |
+| iOS | 26.6.1, reported build `23G83` (not checked against an Apple build list from this machine) |
+| Compass path | bad_query. `ExploitSupportPolicy.supportsBadQuery` accepts 26.0 to 26.6.1 by version only, so the build string is not checked. |
+| Boot-safety expectations (from `GestaltBootSafetyPolicy` and the tests) | Enabling AOD, Dynamic Island, the 80% charge limit or the AI slot is refused. Turning any of them off is allowed. Boot chime and liquid glass stay fail-closed. |
+| Native Siri AI | `iPhone14,7` is not in `siriNativeModels`, so `applySiriAINative` refuses it. |
+| Next test | Build on GitHub Actions, install the IPA on this device, then check the bad_query grant path and the boot-safety refusals one by one. |
+
+Targets this device cannot cover: iOS 27.3 and 27.3.1 need a separate device on those builds.
+
+Ownership and testing authorization: not confirmed. The operator's template field was left as a placeholder, so device testing is treated as unauthorized until that is confirmed.
+
 ## Build and CI
 
 Workflow file: `.github/workflows/build-unsigned-ipa.yml`. It runs on `macos-15` (changed in the second pass) and builds scheme `Compass`. The repository has no shared Xcode scheme (no `xcshareddata`), so CI relies on Xcode creating the `Compass` scheme from the target. Upstream has the same layout.

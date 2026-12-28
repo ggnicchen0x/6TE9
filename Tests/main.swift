@@ -2237,6 +2237,31 @@ do {
            "field import reports the blocked identity key")
 }
 
+// MARK: - Declared test device: iPhone14,7 on iOS 26.6.1 (not device-tested)
+do {
+    let device = "iPhone14,7"
+    expect(GestaltBootSafetyPolicy.decide(
+        key: GestaltBootSafetyPolicy.CapabilityKey.aod,
+        machine: device, osMajor: 26, currentValue: false, requested: true
+    ) == .deny(.unverifiedCapability),
+           "iPhone14,7 (26.6.1): AOD enable is refused")
+    expect(GestaltBootSafetyPolicy.decide(
+        key: GestaltBootSafetyPolicy.CapabilityKey.dynamicIsland,
+        machine: device, osMajor: 26, currentValue: false, requested: true
+    ) == .deny(.unverifiedCapability),
+           "iPhone14,7 (26.6.1): Dynamic Island enable is refused")
+    expect(GestaltBootSafetyPolicy.decide(
+        key: GestaltBootSafetyPolicy.CapabilityKey.chargeLimit,
+        machine: device, osMajor: 26, currentValue: false, requested: true
+    ) == .deny(.unverifiedCapability),
+           "iPhone14,7 (26.6.1): 80% charge limit enable is refused")
+    expect(GestaltBootSafetyPolicy.decide(
+        key: GestaltBootSafetyPolicy.CapabilityKey.aod,
+        machine: device, osMajor: 26, currentValue: true, requested: false
+    ) == .allow,
+           "iPhone14,7 (26.6.1): turning AOD off is allowed")
+}
+
 if failures == 0 {
     print("PASS: \(checks) policy checks")
     exit(0)
