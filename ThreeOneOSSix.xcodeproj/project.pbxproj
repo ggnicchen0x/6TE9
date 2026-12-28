@@ -146,6 +146,7 @@
 		3105D247 /* RegionKeyPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105D147; };
 		3105D248 /* RegionTargets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105D148; };
 		3105D249 /* WiFiSharePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105D149; };
+		COMPBI01 /* BuildIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = COMPBI02; };
 		3105D24A /* WiFiShareServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105D14A; };
 		3105D24B /* WiFiShareConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105D14B; };
 		3105D24C /* WiFiShareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105D14C; };
@@ -449,6 +450,7 @@
 		3105D147 /* RegionKeyPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionKeyPolicy.swift; sourceTree = "<group>"; };
 		3105D148 /* RegionTargets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionTargets.swift; sourceTree = "<group>"; };
 		3105D149 /* WiFiSharePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiFiSharePolicy.swift; sourceTree = "<group>"; };
+		COMPBI02 /* BuildIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildIdentity.swift; sourceTree = "<group>"; };
 		3105D14A /* WiFiShareServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiFiShareServer.swift; sourceTree = "<group>"; };
 		3105D14B /* WiFiShareConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiFiShareConnection.swift; sourceTree = "<group>"; };
 		3105D14C /* WiFiShareView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiFiShareView.swift; sourceTree = "<group>"; };
@@ -976,6 +978,7 @@
 				3105D147 /* RegionKeyPolicy.swift */,
 				3105D148 /* RegionTargets.swift */,
 				3105D149 /* WiFiSharePolicy.swift */,
+				COMPBI02 /* BuildIdentity.swift */,
 				3105D14A /* WiFiShareServer.swift */,
 				3105D14B /* WiFiShareConnection.swift */,
 				3106W033 /* SandboxAccess.swift */,
@@ -1404,6 +1407,7 @@
 				3105D247,
 				3105D248,
 				3105D249,
+				COMPBI01,
 				3105D24A,
 				3105D24B,
 				3105D24C,
