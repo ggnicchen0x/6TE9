@@ -142,8 +142,8 @@ func runExtraTests_kernel() {
            "verified hotd0g build array stays pinned to [24C69]")
     expect(ExploitSupportPolicy.supportsHotD0g(major: 27, minor: 3, patch: 0, build: "24C69"),
            "27.3 RC 24C69 accepted by hotd0g")
-    expect(ExploitSupportPolicy.supportsHotD0g(major: 27, minor: 3, patch: 0, build: "24C5049d"),
-           "27.3 beta 2 24C5049d allowed to reach hotd0g runtime probe")
+    expectFalse(ExploitSupportPolicy.supportsHotD0g(major: 27, minor: 3, patch: 0, build: "24C5049d"),
+                "27.3 beta 2 24C5049d refused: not in verifiedIOS27HotD0gBuilds")
     expectFalse(ExploitSupportPolicy.supportsHotD0g(major: 27, minor: 3, patch: 0, build: "24C5037i"),
                 "27.3 beta 1 24C5037i remains on worse_query route")
     expectFalse(ExploitSupportPolicy.supportsHotD0g(major: 27, minor: 3, patch: 0),
@@ -154,14 +154,14 @@ func runExtraTests_kernel() {
                 "24C without leading digits rejected")
     expectFalse(ExploitSupportPolicy.supportsHotD0g(major: 27, minor: 3, patch: 0, build: "24B156"),
                 "non-24C build rejected for 27.3 hotd0g")
-    expect(ExploitSupportPolicy.supportsHotD0g(major: 27, minor: 3, patch: 1, build: "24D125"),
-           "above 27.3 beta 1 (27.3.1) uses hotd0g as primary")
-    expect(ExploitSupportPolicy.supportsHotD0g(major: 27, minor: 4, patch: 0, build: "24E100"),
-           "above 27.3 beta 1 (27.4) uses hotd0g as primary")
+    expectFalse(ExploitSupportPolicy.supportsHotD0g(major: 27, minor: 3, patch: 1, build: "24D125"),
+                "27.3.1 24D125 refused: no build-level evidence, fails closed")
+    expectFalse(ExploitSupportPolicy.supportsHotD0g(major: 27, minor: 4, patch: 0, build: "24E100"),
+                "27.4 24E100 refused: no build-level evidence, fails closed")
     expectFalse(ExploitSupportPolicy.supportsHotD0g(major: 27, minor: 3, patch: 1, build: ""),
                 "27.3.1 empty build fails closed")
-    expect(ExploitSupportPolicy.supportsHotD0g(major: 27, minor: 3, patch: 0, build: "24C5038a"),
-           "24C build outside verified worse_query beta-1 whitelist uses hotd0g primary")
+    expectFalse(ExploitSupportPolicy.supportsHotD0g(major: 27, minor: 3, patch: 0, build: "24C5038a"),
+                "unlisted 24C build 24C5038a refused by hotd0g")
     expect(ExploitSupportPolicy.allowsHotD0gFallback(major: 26, minor: 7, patch: 2),
            "26.7.2 allowed as runtime hotd0g fallback candidate")
     expect(ExploitSupportPolicy.allowsHotD0gFallback(major: 27, minor: 2, patch: 1),

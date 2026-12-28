@@ -244,19 +244,19 @@ enum ExploitSupportPolicy {
 
     /// Route policy (boundary confirmed by operator): iOS ≤ 27.3 beta 1 uses
     /// legacy worse_query as primary with hotd0g as automatic fallback; above
-    /// 27.3 beta 1 (27.3 beta 2 / RC / final and later 27.x) hotd0g is primary
-    /// because Apple patched worse_query mid-cycle. hotd0g's own runtime
-    /// open/write probe still decides real usability and fails closed; empty
-    /// or malformed build strings always return false.
+    /// 27.3 beta 1 hotd0g is primary, but only for builds listed in
+    /// verifiedIOS27HotD0gBuilds, because Apple patched worse_query mid-cycle.
+    /// hotd0g's own runtime open/write probe still decides real usability and
+    /// fails closed; empty or malformed build strings always return false.
     static func supportsHotD0g(major: Int, minor: Int, patch: Int, build: String = "") -> Bool {
-        guard major == 27, minor >= 3, minor >= 0, patch >= 0 else { return false }
+        // Fail closed: only the verified build list routes to hotd0g. Build
+        // syntax alone is a claim, not verification, so 27.3.1, 27.4 and
+        // unlisted 24C builds never reach the backend.
+        guard major == 27, minor == 3, patch == 0 else { return false }
         // Beta 1 (24C5037i) stays on its verified worse_query route.
         guard !verifiedIOS27Builds.contains(build) else { return false }
-        if minor == 3, patch == 0 {
-            // 27.3.0 train uses 24C builds (24C5049d beta 2, 24C69 RC, 24C73, …).
-            return isValidHotD0g27BuildString(build)
-        }
-        return isValidHotD0gBuildString(build)
+        guard verifiedIOS27HotD0gBuilds.contains(build) else { return false }
+        return isValidHotD0g27BuildString(build)
     }
 
     /// Validates `24C` build syntax (24C + digits + optional letters, e.g.
@@ -302,9 +302,11 @@ enum ExploitSupportPolicy {
             return supportsWorseQuery(major: major, minor: minor, patch: patch, build: build)
         }
         if major == 27 {
+            // A patched 27.3 build is a fallback candidate only when it is
+            // in the verified hotd0g list; unlisted patched betas fail closed.
             return supportsWorseQuery(
                 major: major, minor: minor, patch: patch, build: build
-            ) || isWorseQueryPatchedBuild(build)
+            ) || (isWorseQueryPatchedBuild(build) && verifiedIOS27HotD0gBuilds.contains(build))
         }
         return false
     }
