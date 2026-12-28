@@ -214,6 +214,10 @@ class AppState: ObservableObject {
             ?? .english
     }
     @Published var kernelExploitRunning = false
+    /// Set by KernelExploit when the chain fails and must not retry until
+    /// the device actually reboots (`kern.boottime` guard). UnlockView
+    /// reads this to disable the retry button.
+    @Published var kernelChainRetryBlocked = false
 
     var kernelExploitApplicable: Bool {
         KernelExploit.isApplicable(

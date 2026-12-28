@@ -10,6 +10,11 @@ enum AppSection: Int, CaseIterable, Identifiable {
     case cleaner
     case wallpapers
     case backup
+    // Compass-custom tabs (appended; raw values must stay after upstream ones
+    // so persisted selections in UserDefaults remain stable).
+    case cheats = 100
+    case account = 101
+    case support = 102
 
     var id: Int { rawValue }
 }
@@ -26,6 +31,9 @@ extension AppSection {
         case .cleaner: return "tab.cleaner"
         case .wallpapers: return "tab.wallpapers"
         case .backup: return "tab.backup"
+        case .cheats: return "tab.cheats"
+        case .account: return "tab.account"
+        case .support: return "tab.support"
         }
     }
 
@@ -40,6 +48,9 @@ extension AppSection {
         case .cleaner: return "sparkles"
         case .wallpapers: return "photo.on.rectangle.angled"
         case .backup: return "externaldrive.badge.timemachine"
+        case .cheats: return "gamecontroller.fill"
+        case .account: return "person.crop.circle.fill"
+        case .support: return "questionmark.circle.fill"
         }
     }
 }
@@ -96,6 +107,12 @@ struct FeatureVisibility: Equatable {
     let wallpapersSupported: Bool
     let developerModeEnabled: Bool
 
+    /// Compass-custom gates ContentView forwards (login / maintenance /
+    /// forced-update). Default to false for upstream call sites.
+    let isLoggedIn: Bool
+    let isMaintenanceActive: Bool
+    let isUpdateRequired: Bool
+
     init(
         selectedSections: [AppSection],
         wallpapersSupported: Bool,
@@ -104,6 +121,25 @@ struct FeatureVisibility: Equatable {
         self.selectedSections = selectedSections
         self.wallpapersSupported = wallpapersSupported
         self.developerModeEnabled = developerModeEnabled
+        self.isLoggedIn = false
+        self.isMaintenanceActive = false
+        self.isUpdateRequired = false
+    }
+
+    init(
+        selectedSections: [AppSection],
+        wallpapersSupported: Bool,
+        developerModeEnabled: Bool,
+        isLoggedIn: Bool,
+        isMaintenanceActive: Bool,
+        isUpdateRequired: Bool
+    ) {
+        self.selectedSections = selectedSections
+        self.wallpapersSupported = wallpapersSupported
+        self.developerModeEnabled = developerModeEnabled
+        self.isLoggedIn = isLoggedIn
+        self.isMaintenanceActive = isMaintenanceActive
+        self.isUpdateRequired = isUpdateRequired
     }
 
     var visibleSections: [AppSection] {

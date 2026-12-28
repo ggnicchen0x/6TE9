@@ -185,6 +185,12 @@ enum MobileGestaltService {
         _ = safetyIntegrationToken
     }
 
+    /// Compass-custom: the device UDID was reachable through MG on iOS 7
+    /// and earlier; iOS 7+ returns no value. Kept as a shim so legacy UI
+    /// code (ByteAuthService, FFAccountView) can display "UDID" vs "Device
+    /// ID" without a build break.
+    static func readUDID() -> String? { nil }
+
     private static let safetyIntegrationToken: Void = {
         FileEditSafetyPolicy.registerAdditionalProtectedPaths([gestaltPath])
         BackupCenter.preRestoreValidator = { record, data in
