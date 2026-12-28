@@ -1029,6 +1029,7 @@
 "gestalt.region.native_unavailable" = "This machine is not in the verified mapping; native mode is unavailable.";
 "gestalt.region.ipad_native_note" = "iPad native mode supports only the verified M4 models.";
 "gestalt.region.experimental_header" = "Experimental (older devices)";
+"gestalt.region.experimental_disabled_notice" = "Full-device model spoofing (experimental mode) is permanently retired because it corrupts hardware identity and voice resources. Use the verified native Siri/region options above.";
 "gestalt.region.experimental_apply" = "Enable experimental mode";
 "gestalt.region.experimental_confirm_title" = "High risk: experimental mode";
 "gestalt.region.experimental_footer" = "Spoofs model identifiers + SiriMode=2. May lose Face ID, boot-loop, or require a device restore. Hidden until experimental features are enabled.";

@@ -1149,6 +1149,7 @@
 "gestalt.region.native_unavailable" = "此机型不在已核实映射表中，不提供原生模式。";
 "gestalt.region.ipad_native_note" = "iPad 原生模式仅支持已核实的 M4 机型。";
 "gestalt.region.experimental_header" = "实验模式（旧机型）";
+"gestalt.region.experimental_disabled_notice" = "旧机型全机机型伪装实验模式已永久停用（会导致面容/硬件身份异常与 Siri 语音资源错配）。请使用上方已验证的原生 Siri/地区选项。";
 "gestalt.region.experimental_apply" = "启用实验模式";
 "gestalt.region.experimental_confirm_title" = "高风险：实验模式";
 "gestalt.region.experimental_footer" = "伪装机型 + SiriMode=2。可能失去 Face ID、循环重启或需要恢复设备。仅在开启实验功能后可见。";

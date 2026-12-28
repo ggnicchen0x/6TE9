@@ -1029,6 +1029,7 @@
 "gestalt.region.native_unavailable" = "Máy này không có trong bảng ánh xạ đã xác minh; không có chế độ gốc.";
 "gestalt.region.ipad_native_note" = "Chế độ gốc iPad chỉ hỗ trợ các máy M4 đã xác minh.";
 "gestalt.region.experimental_header" = "Thực nghiệm (máy cũ)";
+"gestalt.region.experimental_disabled_notice" = "Chế độ thử nghiệm giả lập toàn bộ kiểu máy đã bị loại bỏ vĩnh viễn vì làm hỏng danh tính phần cứng và tài nguyên giọng nói. Hãy dùng các tùy chọn Siri/khu vực gốc đã xác minh ở trên.";
 "gestalt.region.experimental_apply" = "Bật chế độ thực nghiệm";
 "gestalt.region.experimental_confirm_title" = "Rủi ro cao: chế độ thực nghiệm";
 "gestalt.region.experimental_footer" = "Giả định danh máy + SiriMode=2. Có thể mất Face ID, khởi động lặp, hoặc cần khôi phục máy. Ẩn cho đến khi bật tính năng thử nghiệm.";

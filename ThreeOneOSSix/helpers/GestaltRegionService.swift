@@ -278,6 +278,12 @@ enum GestaltRegionService {
     /// only (iPhone 11..17 families without native AI, or the verified M4
     /// iPads), unknown machines refused before any write.
     static func applySiriAIExperimental(spoofModel: GestaltSiriModel) throws {
+        // Permanently fail-closed, matching upstream 3.2.14: product/board/CPU
+        // spoofing corrupts Face ID and the Siri voice resources. The original
+        // body is kept below under #if false so it can be re-audited, not run.
+        _ = spoofModel
+        throw GestaltRegionError.blockedByBootSafety(key: GestaltKeys.aiCapability)
+        #if false
         let osMajor = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
         guard osMajor >= 27 else {
             throw GestaltRegionError.experimentalRequiresIOS27
@@ -367,6 +373,7 @@ enum GestaltRegionService {
             try GestaltPlistIO.writeRoot(root, reason: "siri-ai-exp:\(spoofModel.id)")
         }
         SoundEffects.play(.warning)
+        #endif
     }
 
     // MARK: - Restore

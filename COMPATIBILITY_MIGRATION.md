@@ -6,7 +6,7 @@ Rollback checkpoint: git tag `pre-compat-migration-2026-12-28` on commit `fdb46d
 
 ## Summary
 
-**Update (third pass):** the boot-safety gate from upstream v3.2.14 is ported. `ThreeOneOSSix/helpers/GestaltBootSafetyPolicy.swift` is upstream lines 1 to 392 unchanged, plus a two-line header. Upstream's `FileEditSafetyPolicy` path guard is not imported, because Compass keeps its own path safety. The gate is wired to four Compass write paths: the preset engine (`GestaltPresetEngine.apply`), the MobileGestalt editor (`MobileGestaltService.setFlag`, which checks only bits that are not already ON), the field editor (`GestaltFieldEditorView.saveEntry`, where boot capability keys must take a Boolean value), and the native Siri AI region write (`GestaltRegionService.applySiriAINative`). Two new error cases, `GestaltPresetError.blockedByBootSafety` and `GestaltRegionError.blockedByBootSafety`, carry four-language strings. The new file is registered in `project.pbxproj` (IDs `3106GB01`, `3106GB02`) and in `Tests/run_policy_tests.sh`, and the upstream policy assertions are added to `Tests/main.swift`. **Not compiled and not run:** this machine has no Swift toolchain, so the Swift changes are checked by reading only. The branch is `compat/boot-safety-gate-2026-12-28`, a local commit with no push. The version matrix above is unchanged, because this pass adds no version support. Two items are left for a decision, both listed under the remaining blockers below: upstream permanently disables the experimental Siri AI identity spoof (`#if false`), and identity writes are not gated.
+**Update (third pass):** the boot-safety gate from upstream v3.2.14 is ported. `ThreeOneOSSix/helpers/GestaltBootSafetyPolicy.swift` is upstream lines 1 to 392 unchanged, plus a two-line header. Upstream's `FileEditSafetyPolicy` path guard is not imported, because Compass keeps its own path safety. The gate is wired to four Compass write paths: the preset engine (`GestaltPresetEngine.apply`), the MobileGestalt editor (`MobileGestaltService.setFlag`, which checks only bits that are not already ON), the field editor (`GestaltFieldEditorView.saveEntry`, where boot capability keys must take a Boolean value), and the native Siri AI region write (`GestaltRegionService.applySiriAINative`). Two new error cases, `GestaltPresetError.blockedByBootSafety` and `GestaltRegionError.blockedByBootSafety`, carry four-language strings. The new file is registered in `project.pbxproj` (IDs `3106GB01`, `3106GB02`) and in `Tests/run_policy_tests.sh`, and the upstream policy assertions are added to `Tests/main.swift`. **Not compiled and not run:** this machine has no Swift toolchain, so the Swift changes are checked by reading only. The branch is `compat/boot-safety-gate-2026-12-28`, a local commit with no push. The version matrix above is unchanged, because this pass adds no version support. The experimental Siri AI identity spoof is now disabled to match upstream. `GestaltRegionService.applySiriAIExperimental` throws `blockedByBootSafety` before any write, and its body sits under `#if false`. The Region page shows the retirement notice (`gestalt.region.experimental_disabled_notice`, four languages) in place of the enable button. Native Siri AI (`applySiriAINative`) is unchanged, and every model in its table is in the boot-safety AI matrix. One item is still open: identity writes (productType and artwork in `MobileGestaltService.apply`) are not gated.
 
 **Update (second pass):** the changes below are on branch `compat/ios-device-detection-2026-12-28` (commit `2784b17`), pushed to `origin`. They are not merged into `main`.
 
@@ -88,28 +88,34 @@ Items 1 to 3 are not migrated. The request asked for each to be documented befor
 
 ## Build and CI
 
-Workflow file: `.github/workflows/build-unsigned-ipa.yml` (unchanged).
+Workflow file: `.github/workflows/build-unsigned-ipa.yml`. It runs on `macos-15` (changed in the second pass) and builds scheme `Compass`. The repository has no shared Xcode scheme (no `xcshareddata`), so CI relies on Xcode creating the `Compass` scheme from the target. Upstream has the same layout.
 
-Main uses runner `macos-15-intel` and scheme `Compass`. Upstream uses `macos-15` and scheme `3106`. Main's scheme name and bundle names are protected, so they are kept. The runner image was not changed. Whether `macos-15-intel` is still available is not verified from this machine. Check the GitHub Actions runner list before any change, and switch to `macos-15` only if the Intel image is no longer available.
+The runner is `macos-15`, the same image upstream uses. The earlier `macos-15-intel` runner was replaced in the second pass. Scheme `Compass` and the bundle names are protected, so they are kept. Runner availability was not checked from this machine.
 
 Build verification status: **not built here**. The workflow compiles on a macOS runner, which this machine does not have. The release-gate sentinel in the workflow is unchanged.
 
 Exact GitHub Actions instructions:
 
-1. Open the Actions tab of the repository and select "Build unsigned IPA".
-2. Click "Run workflow" and choose the branch (main or 3106). Or push to `main` or `3106`.
+1. Push `compat/boot-safety-gate-2026-12-28`. This has not been done yet. The branch is local only.
+2. Open the Actions tab, select "Build unsigned IPA", click "Run workflow", and choose `compat/boot-safety-gate-2026-12-28`. The push trigger covers only `3106` and `main`, so pushing this branch alone does not start a build.
 3. The job runs `bash Tests/run_policy_tests.sh`, then the Release build with `-scheme Compass`, then packages `Compass-<version>-unsigned.ipa`, then checks the sentinel.
 4. Download the `Compass-unsigned-ipa` artifact from the run page.
 
 To trigger from a terminal with the GitHub CLI:
 
 ```powershell
-gh workflow run build-unsigned-ipa.yml --ref main
+gh workflow run build-unsigned-ipa.yml --ref compat/boot-safety-gate-2026-12-28
 ```
 
 ## Remaining limitations and blockers
 
 - No compatibility improvement was migrated in this pass. All upstream gains for iOS 26.7 and later are exploit-dependent. Each needs the authorization described above.
+- Restricted dependencies that block further progress on the requested targets:
+  - **iOS 26.7.3**: upstream extends worse_query to 26.7.3 (`patch <= 3`, citing WQFiles #91 on 23H131). Compass stops at 26.7.2. The change belongs to the restricted worse_query path, and it cannot be verified without a 26.7.3 device.
+  - **iOS 27.3 RC (`24C69`) and 27.3.1+**: upstream routes these to the hotd0g backend (`Hotd0gAccess.swift`, `exploit/hotd0g/*`). Compass has no hotd0g code. Porting the route table without the backend would claim support that the app cannot deliver, so it was not done.
+  - **Kernel chain** (`kexploit/*`, `offsets.m`, kernel build and SoC allowlists): needs per-build offsets that are not in this repository.
+  - Each item above needs written authorization before any restricted file is modified.
+- Identity writes are not gated: productType and artwork writes in `MobileGestaltService.apply` still run without the boot-safety policy.
 - The request named `3105-main`. No such folder exists. This report assumes `3106-main`. If `3105-main` is a different project, send its path and this report will be redone against it.
 - The Gitee update source (upstream 3.2.10 and 3.2.11) is not migrated. Main's update endpoint and branding are protected, and a channel change is a product decision.
 - Swift, Objective-C and C compile status is unknown. Nothing was compiled.
@@ -119,7 +125,7 @@ gh workflow run build-unsigned-ipa.yml --ref main
 
 1. Confirm the protected-file hashes match the baseline recorded for this pass.
 2. Run the GitHub Actions build (instructions above) and confirm the job passes.
-3. Confirm `macos-15-intel` is still an available runner.
+3. Confirm the `macos-15` runner image is available.
 
 ## Verify on device
 

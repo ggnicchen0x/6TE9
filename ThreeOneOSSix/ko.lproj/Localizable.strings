@@ -1010,6 +1010,7 @@
 "gestalt.region.native_unavailable" = "이 기기는 검증된 매핑에 없어 기본 모드를 사용할 수 없습니다.";
 "gestalt.region.ipad_native_note" = "iPad 기본 모드는 검증된 M4 모델만 지원합니다.";
 "gestalt.region.experimental_header" = "실험적 (구형 기기)";
+"gestalt.region.experimental_disabled_notice" = "구형 기기 전체 모델 위장 실험 모드는 하드웨어 신원과 음성 리소스를 손상시키므로 영구적으로 중단되었습니다. 위의 검증된 기본 Siri/지역 옵션을 사용하세요.";
 "gestalt.region.experimental_apply" = "실험 모드 활성화";
 "gestalt.region.experimental_confirm_title" = "높은 위험: 실험 모드";
 "gestalt.region.experimental_footer" = "모델 식별자를 스푸핑하고 SiriMode=2로 설정합니다. Face ID 손실, 부팅 루프 또는 기기 복원이 필요할 수 있습니다. 실험 기능을 활성화할 때까지 숨겨집니다.";
