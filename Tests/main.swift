@@ -2095,6 +2095,98 @@ expectFalse(ExploitSupportPolicy.requiresExplicitUnlock(isKernelBackend: false, 
 expectFalse(ExploitSupportPolicy.requiresExplicitUnlock(isKernelBackend: false, hasAccess: true),
             "a working system backend needs no unlock either")
 
+// MARK: - Gestalt boot safety (ported from upstream 3.2.14)
+
+expect(GestaltBootSafetyPolicy.classify(GestaltBootSafetyPolicy.IdentityKey.productType) == .identity,
+       "product type is an identity key")
+expect(GestaltBootSafetyPolicy.classify(GestaltBootSafetyPolicy.IdentityKey.artwork) == .identity,
+       "artwork container is an identity key")
+expect(GestaltBootSafetyPolicy.classify(GestaltBootSafetyPolicy.CapabilityKey.dynamicIsland) == .bootCapability,
+       "dynamic island is a boot capability")
+expect(GestaltBootSafetyPolicy.classify("UIParallaxCapability") == .runtime,
+       "a harmless cache key stays runtime")
+
+for key in GestaltBootSafetyPolicy.IdentityKey.bootCritical {
+    expect(GestaltBootSafetyPolicy.decide(
+        key: key, machine: "iPhone16,1", osMajor: 27,
+        currentValue: true, requested: false
+    ) == .deny(.identityKey), "boot identity key \(key) is never writable")
+}
+for key in GestaltBootSafetyPolicy.IdentityKey.all {
+    expect(GestaltBootSafetyPolicy.isProtectedFieldKey(key),
+           "field editor protects identity key \(key)")
+}
+
+// Capability direction rules.
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.dynamicIsland,
+    machine: "iPhone12,1", osMajor: 18, currentValue: false, requested: true
+) == .deny(.unverifiedCapability),
+       "enabling dynamic island on an unsupported phone is refused")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.dynamicIsland,
+    machine: "iPhone16,1", osMajor: 18, currentValue: false, requested: true
+) == .allow,
+       "enabling dynamic island on a native phone is allowed")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.aod,
+    machine: "iPhone16,1", osMajor: 27, currentValue: true, requested: false
+) == .allow,
+       "turning AOD off is always allowed (recovery)")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.aod,
+    machine: "iPhone16,1", osMajor: 27, currentValue: true, requested: true
+) == .allow,
+       "leaving a native capability on is a no-op")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.aod,
+    machine: "iPhone12,1", osMajor: 18, currentValue: false, requested: true
+) == .deny(.unverifiedCapability),
+       "enabling AOD on an unsupported phone is refused")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.appIntelligence,
+    machine: "iPhone16,1", osMajor: 18, currentValue: false, requested: true
+) == .allow,
+       "native AI hardware may enable the AI slot")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.appIntelligence,
+    machine: "iPhone14,7", osMajor: 18, currentValue: false, requested: true
+) == .deny(.unverifiedCapability),
+       "non-AI hardware may not enable the AI slot")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.liquidGlassLowPower,
+    machine: "iPhone16,1", osMajor: 27, currentValue: false, requested: true
+) == .deny(.unverifiedCapability),
+       "liquid glass stays fail-closed until verified")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.bootChime,
+    machine: "iPhone16,1", osMajor: 27, currentValue: false, requested: true
+) == .deny(.unverifiedCapability),
+       "boot chime stays fail-closed on every machine")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.stageManager,
+    machine: "iPad16,3", osMajor: 27, currentValue: false, requested: true
+) == .allow,
+       "M-series iPads may enable stage manager")
+expect(GestaltBootSafetyPolicy.decide(
+    key: GestaltBootSafetyPolicy.CapabilityKey.stageManager,
+    machine: "iPad8,1", osMajor: 18, currentValue: false, requested: true
+) == .deny(.unverifiedCapability),
+       "older iPads may not enable stage manager")
+expect(GestaltBootSafetyPolicy.decideValueWrite(
+    key: GestaltBootSafetyPolicy.IdentityKey.productType
+) == .deny(.identityKey),
+       "value writes to boot identity keys are refused")
+expect(GestaltBootSafetyPolicy.classify(
+    GestaltBootSafetyPolicy.IdentityKey.modelNumber
+) == .runtime, "regulatory model number is not a boot identity key")
+expect(GestaltBootSafetyPolicy.isProtectedFieldKey(
+    GestaltBootSafetyPolicy.IdentityKey.modelNumber
+), "field editor still protects the regulatory model number")
+expect(GestaltBootSafetyPolicy.decideValueWrite(
+    key: "UIParallaxCapability"
+) == .allow, "value writes to runtime keys stay allowed")
+
 if failures == 0 {
     print("PASS: \(checks) policy checks")
     exit(0)

@@ -965,6 +965,7 @@
 "gestalt.category.intelligence" = "Trí tuệ";
 "gestalt.category.advanced" = "Nâng cao";
 "gestalt.presets.title" = "Thư viện preset Gestalt";
+"gestalt.presets.boot_blocked" = "Khả năng này chưa được xác minh cho máy hiện tại và không thể bật trong bản an toàn khởi động; vẫn được phép tắt hoặc khôi phục giá trị gốc.";
 "gestalt.presets.not_applicable" = "Thiếu khóa trên máy này; đã tắt để tránh xây lại bộ nhớ đệm sau khởi động";
 "gestalt.presets.high_risk" = "Rủi ro cao";
 "gestalt.field.title" = "Trình soạn thảo trường CacheExtra";
@@ -1221,6 +1222,7 @@
 "settings.experimental" = "Tính năng thử nghiệm";
 "settings.experimental_header" = "Tính năng thử nghiệm";
 "settings.experimental_footer" = "Hiện các luồng thử nghiệm rủi ro cao (ví dụ chế độ Siri AI thử nghiệm). Các luồng này chưa được xác minh đầy đủ trên máy thật; trường hợp xấu nhất có thể cần khôi phục máy.";
+"gestalt.region.error.boot_blocked" = "Thao tác này sẽ ghi lại khóa định danh khởi động và đã bị chính sách an toàn khởi động từ chối.";
 "gestalt.region.error.factory_baseline" = "Cờ khả năng AI tắt sẵn tại nhà máy; việc ghi bị từ chối theo quy tắc baseline nhà máy (Clean Up chất lượng cao của Ảnh sẽ lỗi).";
 "cleaner.progress" = "Đang dọn %lld/%lld · đã giải phóng %@ · đang: %@";
 "preview.too_large" = "Tệp vượt 200 MB nên không tải trước để tránh chờ lâu. Hãy mở trực tiếp.";

@@ -18,6 +18,7 @@
 - **FilzaSlop**，作者 0xjohnnydev 及贡献者。MHA-C2 应用发现与沙盒逃逸基础。
 - **Pocket Poster / Nugget**，作者 LeminLimez 及贡献者，GPL-3.0。`.tendies` 壁纸格式与相关实现基础。
 - **Dopamine**，作者 opa334 及贡献者。iOS 17/18 内核利用基础。
+- **3106 上游（QuinnTangO/3106，GPL-3.0）**。`ThreeOneOSSix/helpers/GestaltBootSafetyPolicy.swift`（MobileGestalt 启动安全判定：身份键、启动能力位与已验证机型矩阵）按 v3.2.14 原样移植，并接入本仓库的预设、MobileGestalt 编辑、字段编辑与地区 Siri AI 写入路径。
 - **CrazyMind90**。FilzaSlop 沙盒逃逸基础。
 
 本项目的原始部分按 GPL-3.0 发布。上述第三方代码仍受其各自版权与许可证约束；本项目不重新许可这些代码。

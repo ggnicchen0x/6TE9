@@ -32,6 +32,7 @@ enum GestaltRegionError: Error, Equatable {
     case experimentalNotEligible
     case unknownPreset
     case factoryBaselineConflict
+    case blockedByBootSafety(key: String)
 }
 
 struct GestaltSiriModel: Identifiable, Equatable {
@@ -250,6 +251,17 @@ enum GestaltRegionService {
             )
             extra[GestaltKeys.modelNumber] = nativeModel.regulatory
             if extra[GestaltKeys.aiCapability] != nil {
+                // Boot-safety gate (ported from upstream 3.2.14): the AI bit
+                // may only be set on a machine verified to carry it natively.
+                if case .deny = GestaltBootSafetyPolicy.decide(
+                    key: GestaltKeys.aiCapability,
+                    machine: gestaltDeviceMachine(),
+                    osMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
+                    currentValue: (extra[GestaltKeys.aiCapability] as? NSNumber)?.boolValue,
+                    requested: true
+                ) {
+                    throw GestaltRegionError.blockedByBootSafety(key: GestaltKeys.aiCapability)
+                }
                 extra[GestaltKeys.aiCapability] = NSNumber(value: true)
             }
             root["CacheExtra"] = extra
@@ -387,6 +399,7 @@ extension GestaltRegionError: LocalizedError {
         case .experimentalRequiresIOS27: return "gestalt.region.error.needs_ios27"
         case .experimentalNotEligible: return "gestalt.region.error.not_eligible"
         case .factoryBaselineConflict: return "gestalt.region.error.factory_baseline"
+        case .blockedByBootSafety: return "gestalt.region.error.boot_blocked"
         case .unknownPreset: return "gestalt.error.value"
         }
     }

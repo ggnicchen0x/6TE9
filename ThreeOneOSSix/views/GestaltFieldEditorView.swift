@@ -216,6 +216,24 @@ struct GestaltFieldEditorView: View {
                         throw GestaltPresetError.missingCacheExtra
                     }
                     let value = try kind.parse(text)
+                    // Boot-safety gate (ported from upstream 3.2.14): a boot
+                    // capability takes only a Boolean-shaped value, and a newly
+                    // enabled bit must be verified for this machine.
+                    if GestaltBootSafetyPolicy.classify(key) == .bootCapability {
+                        guard let flag = value as? NSNumber,
+                              flag.intValue == 0 || flag.intValue == 1 else {
+                            throw GestaltPresetError.blockedByBootSafety(key: key)
+                        }
+                        if case .deny = GestaltBootSafetyPolicy.decide(
+                            key: key,
+                            machine: gestaltDeviceMachine(),
+                            osMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
+                            currentValue: (cacheExtra[key] as? NSNumber)?.boolValue,
+                            requested: flag.boolValue
+                        ) {
+                            throw GestaltPresetError.blockedByBootSafety(key: key)
+                        }
+                    }
                     cacheExtra[key] = value
                     root["CacheExtra"] = cacheExtra
                     try GestaltPlistIO.writeRoot(root, reason: "field-edit:\(key)")

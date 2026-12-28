@@ -68,6 +68,7 @@ swiftc -O \
   "$ROOT/ThreeOneOSSix/helpers/IdentityComparator.swift" \
   "$ROOT/ThreeOneOSSix/helpers/GestaltValueParser.swift" \
   "$ROOT/ThreeOneOSSix/helpers/GestaltPlistMerge.swift" \
+  "$ROOT/ThreeOneOSSix/helpers/GestaltBootSafetyPolicy.swift" \
   "$ROOT/ThreeOneOSSix/helpers/BackupMetadataPolicy.swift" \
   "$ROOT/ThreeOneOSSix/helpers/GestaltEditPolicy.swift" \
   "$ROOT/ThreeOneOSSix/helpers/NotificationSoundPolicy.swift" \

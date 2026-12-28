@@ -124,12 +124,12 @@ enum MobileGestaltService {
                     cacheExtra[productTypeKey] = state.productType
                 }
 
-                setFlag(&cacheExtra, key: islandKey, enabled: state.dynamicIsland)
-                setFlag(&cacheExtra, key: aodKey, enabled: state.alwaysOnDisplay)
-                setFlag(&cacheExtra, key: aodTimeKey, enabled: state.alwaysOnDisplay)
-                setFlag(&cacheExtra, key: aodVibrancyKey, enabled: state.aodVibrancy)
-                setFlag(&cacheExtra, key: chargeLimitKey, enabled: state.chargeLimit)
-                setFlag(&cacheExtra, key: bootChimeKey, enabled: state.bootChime)
+                try setFlag(&cacheExtra, key: islandKey, enabled: state.dynamicIsland)
+                try setFlag(&cacheExtra, key: aodKey, enabled: state.alwaysOnDisplay)
+                try setFlag(&cacheExtra, key: aodTimeKey, enabled: state.alwaysOnDisplay)
+                try setFlag(&cacheExtra, key: aodVibrancyKey, enabled: state.aodVibrancy)
+                try setFlag(&cacheExtra, key: chargeLimitKey, enabled: state.chargeLimit)
+                try setFlag(&cacheExtra, key: bootChimeKey, enabled: state.bootChime)
 
                 root[cacheExtraKey] = cacheExtra
 
@@ -229,7 +229,21 @@ enum MobileGestaltService {
         _ dictionary: inout [String: Any],
         key: String,
         enabled: Bool
-    ) {
+    ) throws {
+        // Boot-safety gate (ported from upstream 3.2.14). Only a bit that is
+        // not already ON is checked, so unrelated saves in this editor are not
+        // blocked by a bit the device already ships with.
+        if enabled, (dictionary[key] as? NSNumber)?.boolValue != true {
+            if case .deny = GestaltBootSafetyPolicy.decide(
+                key: key,
+                machine: gestaltDeviceMachine(),
+                osMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
+                currentValue: (dictionary[key] as? NSNumber)?.boolValue,
+                requested: true
+            ) {
+                throw GestaltPresetError.blockedByBootSafety(key: key)
+            }
+        }
         if enabled {
             dictionary[key] = 1
         } else {

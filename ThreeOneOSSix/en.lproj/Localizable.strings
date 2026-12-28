@@ -965,6 +965,7 @@
 "gestalt.category.intelligence" = "Intelligence";
 "gestalt.category.advanced" = "Advanced";
 "gestalt.presets.title" = "Gestalt Presets";
+"gestalt.presets.boot_blocked" = "This capability is not verified for the current machine and cannot be enabled in the boot-safety build; disabling or restoring the original value stays allowed.";
 "gestalt.presets.not_applicable" = "Keys missing on this device; disabled to avoid a cache rebuild after restart";
 "gestalt.presets.high_risk" = "High risk";
 "gestalt.field.title" = "CacheExtra Field Editor";
@@ -1221,6 +1222,7 @@
 "settings.experimental" = "Experimental features";
 "settings.experimental_header" = "Experimental features";
 "settings.experimental_footer" = "Shows high-risk experimental flows (e.g. Siri AI experimental mode). These flows are not fully verified on hardware; the worst case may require a device restore.";
+"gestalt.region.error.boot_blocked" = "This operation would rewrite a boot identity key and was refused by the boot-safety policy.";
 "gestalt.region.error.factory_baseline" = "The AI capability flag ships OFF at the factory; the write is refused under the factory-baseline rule (photos high-quality Clean Up would break).";
 "cleaner.progress" = "Cleaning %lld/%lld · freed %@ · now: %@";
 "preview.too_large" = "The file exceeds 200 MB and was not preloaded to avoid a long wait. Open it directly instead.";

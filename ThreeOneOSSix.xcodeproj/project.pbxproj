@@ -99,6 +99,7 @@
 		3105E21B /* GestaltCardsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105E11B; };
 		3105E21C /* AppVersionComparison.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105E11C; };
 		3106G203 /* GestaltPlistMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106G103; };
+		3106GB02 /* GestaltBootSafetyPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106GB01; };
 		3106G202 /* GestaltValueParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106G102; };
 		3106G201 /* IdentityComparator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106G101; };
 		3106G204 /* BackupMetadataPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106G104; };
@@ -306,6 +307,7 @@
 		3105E11B /* GestaltCardsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestaltCardsView.swift; sourceTree = "<group>"; };
 		3105E11C /* AppVersionComparison.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVersionComparison.swift; sourceTree = "<group>"; };
 		3106G103 /* GestaltPlistMerge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestaltPlistMerge.swift; sourceTree = "<group>"; };
+		3106GB01 /* GestaltBootSafetyPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestaltBootSafetyPolicy.swift; sourceTree = "<group>"; };
 		3106G102 /* GestaltValueParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestaltValueParser.swift; sourceTree = "<group>"; };
 		3106G101 /* IdentityComparator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentityComparator.swift; sourceTree = "<group>"; };
 		3106G104 /* BackupMetadataPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupMetadataPolicy.swift; sourceTree = "<group>"; };
@@ -584,6 +586,7 @@
 				3105E117 /* AltStoreSourceAdapter.swift */,
 				3105E11C /* AppVersionComparison.swift */,
 				3106G103 /* GestaltPlistMerge.swift */,
+				3106GB01 /* GestaltBootSafetyPolicy.swift */,
 				3106G102 /* GestaltValueParser.swift */,
 				3106G101 /* IdentityComparator.swift */,
 				3106G104 /* BackupMetadataPolicy.swift */,
@@ -870,6 +873,7 @@
 				3106T517,
 				3106T518,
 				3106G203,
+				3106GB02,
 				3106G202,
 				3106G201,
 				3106G204,
