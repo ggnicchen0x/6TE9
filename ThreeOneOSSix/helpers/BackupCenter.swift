@@ -2,20 +2,6 @@ import Foundation
 import CryptoKit
 import Darwin
 
-// Local shim for the Darwin C clonefile symbol. AVXVaultService declares a
-// file-private @_silgen_name("clonefile") helper with a non-optional
-// CChar/Int32 signature; under whole-module optimization Swift resolves an
-// unqualified clonefile(...) call here to that helper instead of Darwin's
-// imported C function, which then fails the function-type check. A local
-// @_silgen_name shim with its own Swift name keeps the call site
-// unambiguous while still linking to the same underlying C symbol.
-@_silgen_name("clonefile")
-private func backupCenterClonefile(
-    _ src: UnsafePointer<CChar>?,
-    _ dst: UnsafePointer<CChar>?,
-    _ flags: UInt32
-) -> Int32
-
 // MARK: - Models
 
 enum BackupFeature: String, Codable, CaseIterable, Identifiable {
@@ -1103,7 +1089,7 @@ final class BackupCenter {
         source.withUnsafeFileSystemRepresentation { sourcePath in
             destination.withUnsafeFileSystemRepresentation { destinationPath in
                 guard let sourcePath, let destinationPath else { return }
-                cloned = backupCenterClonefile(sourcePath, destinationPath, 0) == 0
+                cloned = clonefile(sourcePath, destinationPath, 0) == 0
             }
         }
         if !cloned {

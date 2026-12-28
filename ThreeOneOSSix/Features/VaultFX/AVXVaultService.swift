@@ -1,14 +1,21 @@
 import Foundation
 import Darwin
 
-@_silgen_name("clonefile")
+// Plain Swift wrapper around Darwin's imported clonefile. Previously
+// used @_silgen_name("clonefile") to retype the C symbol, but that
+// collides with any other file that also wants to call clonefile:
+// @_silgen_name hijacks the link-level symbol module-wide, so Swift's
+// name resolution picks this shim's signature at every call site.
+@inline(__always)
 private func avxCClonefile(
     _ src: UnsafePointer<CChar>,
     _ dst: UnsafePointer<CChar>,
-    _ flags: Int32
-) -> Int32
+    _ flags: UInt32
+) -> Int32 {
+    return clonefile(src, dst, flags)
+}
 
-private let avxCloneNoFollowFlag: Int32 = 0x0001
+private let avxCloneNoFollowFlag: UInt32 = 0x0001
 
 struct AVXVaultSnapshot: Identifiable, Hashable, Sendable {
     let id: String
