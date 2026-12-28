@@ -1817,6 +1817,18 @@ expect(DeviceCPU.typhoonFamily == 0x2C91A47E, "Typhoon literal matches Apple's h
 expectFalse(DeviceCPU.isA10(family: 0x07D34B9F), "Vortex/Tempest (A12) is not A10")
 expectFalse(DeviceCPU.isA10(family: nil), "unreadable cpu family is not A10")
 
+// hw.machine parsing: a non-iPhone product must never yield an iPhone family.
+expect(DeviceCPU.iPhoneFamily(machine: "iPhone12,1") == 12, "iPhone12,1 is family 12")
+expect(DeviceCPU.iPhoneFamily(machine: "iPhone15,4") == 15, "iPhone15,4 is family 15")
+expect(DeviceCPU.iPhoneFamily(machine: "Mac14,2") == nil, "Mac14,2 is not an iPhone")
+expect(DeviceCPU.iPhoneFamily(machine: "iPad13,8") == nil, "iPad13,8 is not an iPhone")
+expect(DeviceCPU.iPhoneFamily(machine: "iPod9,1") == nil, "iPod9,1 is not an iPhone")
+expect(DeviceCPU.iPhoneFamily(machine: "iPhone") == nil, "bare iPhone has no family")
+expect(DeviceCPU.iPhoneFamily(machine: "iPhone0,1") == nil, "family 0 is rejected")
+expect(DeviceCPU.iPhoneFamily(machine: "") == nil, "empty machine has no family")
+expect(DeviceCPU.isIPad(machine: "iPad13,8"), "iPad13,8 is an iPad")
+expectFalse(DeviceCPU.isIPad(machine: "iPhone15,4"), "iPhone15,4 is not an iPad")
+
 // Rejection copy: A10+iOS 17 must produce its own explanation rather than the
 // generic "iOS X is unsupported" text, which would wrongly imply an OS update
 // is the fix.

@@ -42,4 +42,20 @@ enum DeviceCPU {
     static func isA10(family: Int32?) -> Bool {
         family == a10Family
     }
+
+    /// Pure: the iPhone generation number from an `hw.machine` string, e.g.
+    /// `"iPhone15,4"` → 15. Returns nil for every other product line (`Mac14,2`,
+    /// `iPad13,8`, `iPod9,1`), so a non-iPhone string can never be read as an
+    /// iPhone family number.
+    static func iPhoneFamily(machine: String) -> Int? {
+        guard machine.hasPrefix("iPhone") else { return nil }
+        let digits = machine.dropFirst("iPhone".count).prefix(while: { $0.isNumber })
+        guard !digits.isEmpty, let value = Int(digits), value > 0 else { return nil }
+        return value
+    }
+
+    /// Pure: true only for iPad product types (`iPad13,8`).
+    static func isIPad(machine: String) -> Bool {
+        machine.hasPrefix("iPad")
+    }
 }

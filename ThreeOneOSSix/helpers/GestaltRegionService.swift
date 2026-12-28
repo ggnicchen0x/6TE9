@@ -271,8 +271,10 @@ enum GestaltRegionService {
             throw GestaltRegionError.experimentalRequiresIOS27
         }
         let machine = gestaltDeviceMachine()
-        let family = Int(machine.dropFirst(6).prefix(while: { $0.isNumber })) ?? 0
-        let isPad = machine.hasPrefix("iPad")
+        // Non-iPhone strings (Mac, iPod, unknown) yield family 0, which the
+        // range check below rejects instead of reading their digits as a family.
+        let family = DeviceCPU.iPhoneFamily(machine: machine) ?? 0
+        let isPad = DeviceCPU.isIPad(machine: machine)
 
         let eligible: Bool
         if isPad {
