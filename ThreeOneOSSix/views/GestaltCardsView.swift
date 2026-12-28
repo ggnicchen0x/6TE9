@@ -34,6 +34,9 @@ struct GestaltCardsView: View {
         /// Device-specific factory value (GestaltX #102/#98): the toggle is
         /// replaced by keep / restore-original / remove-key actions.
         case preserveOnly
+        /// Hardware natively exposes the legacy battery information; the
+        /// preset is locked off so it cannot shadow the system value.
+        case nativeHardwareInfo
     }
 
     var body: some View {
@@ -74,6 +77,9 @@ struct GestaltCardsView: View {
         ) {
             Button(language.text("gestalt.cards.restore_run"), role: .destructive) {
                 restoreFactory()
+            }
+            Button(language.text("gestalt.identity.restore_physical")) {
+                restorePhysicalIdentity()
             }
         }
         .confirmationDialog(
@@ -311,27 +317,37 @@ struct GestaltCardsView: View {
         case .unmodified, .none:
             icon = "minus.circle"; color = .secondary
         }
-        let resolvedIcon: String
-        let resolvedColor: Color
         if checkup?.isUnsupportedBackend == true {
-            resolvedIcon = "xmark.circle.fill"
-            resolvedColor = .red
-        } else {
-            resolvedIcon = icon
-            resolvedColor = color
+            let redIcon = "xmark.circle.fill"; let redColor = Color.red
+            return AnyView(
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: redIcon)
+                        .font(.footnote)
+                        .foregroundStyle(redColor)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(language.text("gestalt.cards.checkup_item", index) + " " + title)
+                            .font(.footnote.weight(.medium))
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            )
         }
-        return HStack(alignment: .top, spacing: 8) {
-            Image(systemName: resolvedIcon)
-                .font(.footnote)
-                .foregroundStyle(resolvedColor)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(language.text("gestalt.cards.checkup_item", index) + " " + title)
-                    .font(.footnote.weight(.medium))
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        return AnyView(
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: icon)
+                    .font(.footnote)
+                    .foregroundStyle(color)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(language.text("gestalt.cards.checkup_item", index) + " " + title)
+                        .font(.footnote.weight(.medium))
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
-        }
+        )
     }
 
     private func pill(_ title: String, filled: Bool) -> some View {
@@ -522,6 +538,11 @@ struct GestaltCardsView: View {
                         .font(.caption2)
                         .foregroundStyle(.blue)
                         .lineLimit(3)
+                case .nativeHardwareInfo:
+                    Label(language.text("gestalt.cards.lock_native_battery"), systemImage: "battery.100percent")
+                        .font(.caption2)
+                        .foregroundStyle(.green)
+                        .lineLimit(3)
                 case .none:
                     if preset.requiresRiskConfirmation {
                         Label(language.text("gestalt.cards.high_risk_note"), systemImage: "exclamationmark.triangle")
@@ -532,6 +553,19 @@ struct GestaltCardsView: View {
                     // Medium-risk rows keep an inline ORANGE ⓘ between title
                     // and toggle (screenshot parity); tapping it expands the
                     // full detail text below the row.
+                }
+                if lock == nil,
+                   preset.id == "legacyBattery",
+                   BatteryNativeInfoPolicy.isNative(
+                       machineModel: currentOriginalMachineName()
+                   ) {
+                    Label(
+                        language.text("gestalt.cards.native_battery_disable_hint"),
+                        systemImage: "exclamationmark.triangle.fill"
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .lineLimit(3)
                 }
                 // Staged-but-unapplied marker.
                 if let stagedOn, stagedOn != deviceOn {
@@ -698,6 +732,12 @@ struct GestaltCardsView: View {
                     locks[preset.id] = .preserveOnly
                 } else if evaluation.applicability[preset.id] != true {
                     locks[preset.id] = .notApplicable
+                } else if preset.id == "legacyBattery",
+                          evaluation.states[preset.id] != true,
+                          BatteryNativeInfoPolicy.isNative(
+                              machineModel: currentOriginalMachineName()
+                          ) {
+                    locks[preset.id] = .nativeHardwareInfo
                 } else if preset.factoryBaselineProtected,
                           evaluation.states[preset.id] == false {
                     locks[preset.id] = .factoryProtected
@@ -807,6 +847,28 @@ struct GestaltCardsView: View {
     private enum PreserveOnlyAction {
         case restoreOriginal
         case removeKey
+    }
+
+    private func restorePhysicalIdentity() {
+        isApplying = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                try MobileGestaltService.restorePhysicalHardwareIdentity()
+                DispatchQueue.main.async {
+                    isApplying = false
+                    staged.removeAll()
+                    reload(force: true)
+                    SoundEffects.play(.success)
+                    activeAlert = .message(language.text("gestalt.identity.restored"))
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    isApplying = false
+                    SoundEffects.play(.failure)
+                    activeAlert = .message(language.errorText(error))
+                }
+            }
+        }
     }
 
     private func restoreFactory() {

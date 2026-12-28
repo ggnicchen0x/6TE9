@@ -3,14 +3,6 @@ import UIKit
 import Darwin
 import Combine
 
-// MARK: - Shared Formatters
-
-enum FormatUtil {
-    static func sizeText(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-    }
-}
-
 // MARK: - Global logger
 class AppLog: ObservableObject {
     static let shared = AppLog()
@@ -25,7 +17,7 @@ class AppLog: ObservableObject {
 private var consoleStderrFD: Int32 = -1
 
 func log(_ msg: String) {
-    let line = "[NXVD/\(buildStamp)] \(msg)"
+    let line = "[3106/\(buildStamp)] \(msg)"
     AppLog.shared.append(line)
     let fd = consoleStderrFD
     if fd >= 0 {
@@ -37,7 +29,7 @@ func log(_ msg: String) {
     }
 }
 
-/// Build stamp for every log line ("[NXVD/3.2.5-24] ..."), so a device log
+/// Build stamp for every log line ("[3106/3.2.5-24] ..."), so a device log
 /// alone identifies which binary produced it (issue #3: testers reported
 /// logs from builds that no longer matched any released artifact).
 var buildStamp: String = {

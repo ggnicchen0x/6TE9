@@ -27,9 +27,15 @@ struct ThreeOneOSSixApp: App {
         let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let appBuild = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         let cpu = DeviceCPU.cpuFamily.map { String(format: "0x%X", $0) } ?? "unknown"
-        log("app: Compass \(appVersion) (\(appBuild)) launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName) cpu=\(cpu)")
+        log("app: Compass \(appVersion) (\(appBuild)) launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName) cpu=\(cpu) build=\(compassAnchorBuildIdentity())")
         SandboxAccess.prepare()
         TempSpaceRegistry.purgeExpired()
+        // v3.2.13+: register MG compatibility hooks synchronously before replaying any
+        // interrupted write journals so .gestalt journals are verified.
+        MobileGestaltService.registerSafetyIntegrations()
+        DispatchQueue.global(qos: .utility).async {
+            BackupCenter.shared.recoverPendingJournals()
+        }
     }
 
     private var language: AppLanguage {
@@ -208,6 +214,10 @@ class AppState: ObservableObject {
             ?? .english
     }
     @Published var kernelExploitRunning = false
+    /// Set by KernelExploit when the chain fails and must not retry until
+    /// the device actually reboots (`kern.boottime` guard). UnlockView
+    /// reads this to disable the retry button.
+    @Published var kernelChainRetryBlocked = false
 
     var kernelExploitApplicable: Bool {
         KernelExploit.isApplicable(
@@ -325,6 +335,18 @@ class AppState: ObservableObject {
                 }
             }
         }
+    }
+
+    /// UnlockView's cancel button. The kernel chain runs synchronously on
+    /// a background queue and the current KernelExploit API has no real
+    /// cooperative-cancel hook, so this clears the running flag and lets
+    /// the UI settle; the inflight run will finish on its own and its
+    /// completion handler resets `kernelExploitRunning` either way.
+    func cancelKernelExploit() {
+        guard kernelExploitRunning else { return }
+        kernelExploitRunning = false
+        exploitStatus = .notStarted
+        log("app: user cancelled kernel exploit retry — UI released, inflight work will drain")
     }
 
     func runKernelExploitIfNeeded() {

@@ -9,11 +9,11 @@ enum GestaltKeys {
     static let gestaltPath = MobileGestaltService.gestaltPath
 
     // Identity / region cluster
-    static let artwork = "oPeik/9e8lQWMszEjbPzng"
-    static let productType = "h9jDsbgj7xIVeIQ8S3/X3Q"
-    static let boardConfig = "oYicEKzVTz4/CxxE05pEgQ"
-    static let cpuType = "5pYKlGnYYBzGvAlIU8RjEQ"
-    static let modelNumber = "97JDvERpVwO+GHtthIh7hA"
+    static let artwork = GestaltBootSafetyPolicy.IdentityKey.artwork
+    static let productType = GestaltBootSafetyPolicy.IdentityKey.productType
+    static let boardConfig = GestaltBootSafetyPolicy.IdentityKey.boardConfig
+    static let cpuType = GestaltBootSafetyPolicy.IdentityKey.cpuType
+    static let modelNumber = GestaltBootSafetyPolicy.IdentityKey.modelNumber
     static let regionCode = "h63QSdBCiT/z0WU6rdQv6Q"
     static let regionInfo = "zHeENZu+wbg7PUprwNwBWg"
     static let legacyRegionInfo = "yK+xavymRGZ3xWc1tb8XDg"
@@ -121,8 +121,8 @@ enum GestaltValueKind: String, CaseIterable, Identifiable {
         case .date:
             let formatter = ISO8601DateFormatter()
             formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            return (value as? Date).map { formatter.string(from: $0) } ?? ""
-        case .data: return (value as? Data)?.base64EncodedString() ?? ""
+            return formatter.string(from: value as! Date)
+        case .data: return (value as! Data).base64EncodedString()
         case .array, .dictionary:
             guard
                 let data = try? PropertyListSerialization.data(

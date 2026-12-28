@@ -18,6 +18,7 @@ struct CleanerView: View {
     @State private var isCrashBusy = false
     @State private var cleanerHistory: [CleanerHistoryEntry] = []
     @State private var cleaningProgressText = ""
+    @State private var scanIssueSnapshot = CleanerScanIssueSnapshot()
     let confirmationGate = CleanerSafetyPolicy.ConfirmationGate()
     let onOpenSettings: () -> Void
 
@@ -107,6 +108,7 @@ struct CleanerView: View {
     private var cleanerList: some View {
         if records.isEmpty {
             List {
+                noticeSection
                 crashLogSection
                 if isScanning {
                     loadingSection
@@ -116,12 +118,44 @@ struct CleanerView: View {
             }
         } else {
             List {
+                noticeSection
                 summarySection
                 crashLogSection
                 applicationsSection
                 if isScanning {
                     loadingSection
                 }
+            }
+        }
+    }
+
+    private var cleanerNoticeCard: RouteStatusNoticeCard? {
+        // 1. Specific VoiceShortcuts 4097 cause beats everything else: user
+        // needs signing/service guidance, not a generic "route failed" line.
+        if let failureCard = RouteNoticeBuilder.hotD0gFailureCard(language: language) {
+            return failureCard
+        }
+        // 2. Scan ended with containers it could not open due to access:
+        // explain that 0 apps is a grant failure, never "no cache exists".
+        if !isScanning, records.isEmpty, scanIssueSnapshot.hasAccessIssue {
+            return RouteStatusNoticeCard(
+                title: language.text("cleaner.empty_denied_title"),
+                text: language.text("cleaner.access_failed_detail"),
+                color: .orange,
+                systemImage: "lock.shield.fill"
+            )
+        }
+        // 3. Route split / automatic-fallback status prompt.
+        return RouteNoticeBuilder.routeModeCard(language: language)
+    }
+
+    @ViewBuilder
+    private var noticeSection: some View {
+        if let card = cleanerNoticeCard {
+            Section {
+                card
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
             }
         }
     }
@@ -179,6 +213,11 @@ struct CleanerView: View {
 
     private var summarySection: some View {
         Section {
+                if records.contains(where: { $0.usage.isBudgetLimited }) {
+                    Text(language.text("cleaner.budget_limited_note"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             LabeledContent(language.text("cleaner.available")) {
                 Text(sizeText(totalAvailableBytes))
                     .monospacedDigit()
@@ -432,6 +471,18 @@ struct CleanerView: View {
                     Text(language.text("cleaner.scanned_count", Int64(scannedAppCount)))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                } else if scanIssueSnapshot.hasAccessIssue {
+                    Image(systemName: "lock.shield")
+                        .font(.system(size: AppTheme.emptyIconSize, weight: .light))
+                        .foregroundStyle(.orange)
+                    Text(language.text("cleaner.empty_denied_title"))
+                        .font(.headline)
+                    Text(language.text("cleaner.empty_denied_message"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Button(language.text("cleaner.scan_again")) { reload(refreshLaunchServices: true) }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
                 } else {
                     Image(systemName: "checkmark.circle")
                         .font(.system(size: AppTheme.emptyIconSize, weight: .light))
@@ -618,8 +669,11 @@ struct CleanerView: View {
         scannedAppCount = 0
         selectedBundleIDs.removeAll()
         records.removeAll()
+        CleanerScanDiagnostics.reset()
+        scanIssueSnapshot = CleanerScanIssueSnapshot()
 
         DispatchQueue.global(qos: .userInitiated).async {
+            CleanerScanDiagnostics.reset()
             var scannedBundleIDs = Set<String>()
             var examinedBundleIDs = Set<String>()
             var discoveredRecords: [CleanerAppRecord] = []
@@ -644,6 +698,7 @@ struct CleanerView: View {
                     guard scanID == requestID else { return }
                     records = snapshot
                     scannedAppCount = count
+                    scanIssueSnapshot = CleanerScanDiagnostics.snapshot()
                 }
             }
 
@@ -668,7 +723,7 @@ struct CleanerView: View {
                     // Unidentified containers are scanned too: they are real
                     // app data and the user asked to see everything. They are
                     // shown with a lock and cannot be selected for cleaning.
-                    shouldIncludeBundleID: { _ in true },
+                    shouldIncludeBundleID: { bundleID in CleanerSafetyPolicy.isThirdPartyCleanableBundle(bundleID) },
                     activateContainer: { application in
                         // Filesystem enumeration already knows the exact
                         // container; do not throw it away when MCM/LS fail.
@@ -791,6 +846,7 @@ struct CleanerView: View {
             DispatchQueue.main.async {
                 guard scanID == requestID else { return }
                 isScanning = false
+                scanIssueSnapshot = CleanerScanDiagnostics.snapshot()
                 log(
                     "cleaner: scan complete bundles=\(processedCount) " +
                         "reclaimableApps=\(discoveredRecords.count)"
@@ -801,7 +857,7 @@ struct CleanerView: View {
 
     private func cleanSelectedApps() {
         guard !isBusy else { return }
-        let selectedRecords = records.filter { selectedBundleIDs.contains($0.id) }
+        let selectedRecords = records.filter { selectedBundleIDs.contains($0.id) && CleanerSafetyPolicy.isThirdPartyCleanableBundle($0.app.bundleID) }
         guard !selectedRecords.isEmpty else { return }
         isCleaning = true
         cleaningProgressText = ""
@@ -811,6 +867,8 @@ struct CleanerView: View {
             var freedBytes: Int64 = 0
             var removedItems = 0
             var failedItems = 0
+            var skippedProtectedItems = 0
+            var skippedRunningApps = 0
             var unavailableApps = 0
             let totalSelected = selectedRecords.count
             var processedIndex = 0
@@ -851,12 +909,16 @@ struct CleanerView: View {
                 do {
                     let result = try LimitedCleanerService.clean(
                         containerURL: URL(fileURLWithPath: containerPath, isDirectory: true),
-                        rootValidator: { ContainerStore.isApplicationContainerPath($0.path) }
-                    )
+                        rootValidator: { ContainerStore.isApplicationContainerPath($0.path) },
+bundleID: record.app.bundleID,
+                        expectedTargetIdentities: record.usage.targetIdentities
+)
+                    skippedRunningApps += result.skippedRunningAppCount
                     updatedUsage[record.id] = result.after
                     freedBytes += result.freedBytes
                     removedItems += result.removedItemCount
                     failedItems += result.failedItemCount
+                    skippedProtectedItems += result.skippedProtectedItemCount
                     log(
                         "cleaner: cleaned \(record.app.bundleID) " +
                             "freed=\(result.freedBytes) removed=\(result.removedItemCount) " +
@@ -868,13 +930,25 @@ struct CleanerView: View {
                 }
             }
 
-            let resultMessage = language.text(
+            var resultMessage = language.text(
                 "cleaner.result_message",
                 sizeText(freedBytes),
                 Int64(removedItems),
                 Int64(failedItems + unavailableApps)
             )
-            let cleanedCount = selectedRecords.count - unavailableApps
+            if skippedProtectedItems > 0 {
+                resultMessage += "\n" + language.text(
+                    "cleaner.result_skipped",
+                    Int64(skippedProtectedItems)
+                )
+            }
+            if skippedRunningApps > 0 {
+                resultMessage += "\n" + language.text(
+                    "cleaner.result_skipped_running",
+                    Int64(skippedRunningApps)
+                )
+            }
+            let cleanedCount = selectedRecords.count - unavailableApps - skippedRunningApps
             let historyEntry = CleanerHistoryEntry(
                 cleanedAppCount: max(0, cleanedCount),
                 failedItemCount: failedItems + unavailableApps,
@@ -901,7 +975,7 @@ struct CleanerView: View {
     }
 
     private func sizeText(_ byteCount: Int64) -> String {
-        FormatUtil.sizeText(byteCount)
+        ByteCountFormatter.string(fromByteCount: byteCount, countStyle: .file)
     }
 }
 

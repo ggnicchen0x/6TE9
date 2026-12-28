@@ -16,9 +16,13 @@
 - **AltGallery**，作者 bebound。软件源默认清单（AltStore 格式，61 个应用的聚合目录）。
 - **WQ Files**，作者 Christoph Kolbicz，GPL-3.0-or-later。Caches 交换安全、授权缓存、容器标识回退等产品化实现参考；`ThreeOneOSSix/helpers/LaunchServicesStore.swift` 是 `WQLaunchServices.m` 中 LaunchServices `bdsl` CSStore 解析器的 Swift 移植（容器路径 ↔ bundle id、显示名、布局选择与边界检查）。
 - **FilzaSlop**，作者 0xjohnnydev 及贡献者。MHA-C2 应用发现与沙盒逃逸基础。
-- **Pocket Poster / Nugget**，作者 LeminLimez 及贡献者，GPL-3.0。`.tendies` 壁纸格式与相关实现基础。
+- **Pocket Poster / Nugget / GoldenNugget**，作者 LeminLimez、GoldensHQ 及贡献者，GPL-3.0。`.tendies` 壁纸格式与相关实现基础；状态栏覆盖结构（经典 struct 布局）与偏好键参考（经 Facet 项目交叉核对）。
 - **Dopamine**，作者 opa334 及贡献者。iOS 17/18 内核利用基础。
 - **CrazyMind90**。FilzaSlop 沙盒逃逸基础。
+- **hotd0g**，作者 Simon Münch（lostfnm），GPL-3.0。iOS 15.0–27.3 RC 的沙箱逃逸实现。`ThreeOneOSSix/exploit/hotd0g/Hotd0gShim.h` 与 `Hotd0gShim.m` 以原版（commit `7419636`）为基底修改移植（保留原 GPL-3.0 文件头；本地修改包括真实扩展句柄释放与连接重置导出、XPC 连接状态机与超时唤醒修复、photos 路由 Library 支持及候选相对深度/多 carrier 重试、去除全量缓存 inode 遍历、非探针 bookmark 键裁剪、`hd_read` 上限与路径匹配校验）；`helpers/Hotd0gAccess.swift` 与 `SandboxAccess.swift` 的 `.hotd0g` 后端与多后端回退为封装与接入。
+- **AirBeep**，作者 LinkPass888 及贡献者，GPL-3.0。hotd0g 连接启动探针去掉 `getVoiceShortcuts` 控制调用以避免按需拉起连接被提前杀死（`f0726fa`）及多源 photo carrier 回退（`b394d5d`）的实测经验参考；通话录音提示音路径、目标扩展名映射，以及随包静音音频资源 `AirBeepStartSilence.m4a` / `AirBeepStartSilence.caf` / `AirBeepStopSilence.caf`（经 Facet 项目转引至本仓库 `ThreeOneOSSix/Features/CardFX/Resources/SilentTones/`）。
+- **Facet**，作者 huamidev（huami1314）及贡献者，GPL-3.0（<https://github.com/huami1314/Facet>）。本轮将其系统定制功能合并移植到 3106（全部改接到 3106 自有 `SandboxAccess` 授权与 `VerifiedFileWriter` 安全写管线，未并入 Facet 的独立 hotd0g 连接/shim，未使用其 ZIPFoundation 依赖，也未建立其 WidgetKit 扩展 target）：钱包卡面文件尺寸映射、53 款配色参数与裁剪叠加逻辑、`1536×969` 规格；隔空投送永久所有人键值（`OverrideTimeLimitEveryoneMode`/`DiscoverableMode`）与 `com.apple.Sharing.prefsChanged` 通知；手表跨版本 `NanoRegistry` 配对键值；液态玻璃键表与伴生键规则（含 companion keys）及预览模型；CarPlay `.cpbitmap` 末尾 trailer/元数据格式解析；锁屏密码键位缓存目录与目标 PNG 命名正则/导入映射规则；自定义 WebClip 图标字段结构及 `IconLayout` 插槽编辑语义（`FXLayoutCore`）；应用角标 `applicationState.db` SQL 键名与行值备份策略及 AppIntents 结构；状态栏经典 struct 字段偏移、`.archive` 结构与 `BinaryPlist` 编码格式参考（Swift 重写）；原生相机 `com.apple.camera.plist` 键名与 `.GlobalPreferences` 系统键；主屏幕本地布局整理规则（先解散含目标成员的旧文件夹再分组、应用 multiset 守恒、最大文件夹层数与单屏容量限制）；`cfprefsd` `_CFPreferencesFlushCachesForIdentifier` 前后刷盘与只恢复 owned 键快照机制。
+- **Erosion**，作者 jailbreakdotparty 及贡献者，GPL-3.0。Erosion 上游原版（Erosion-CN 的上游），部分原始功能结构由此衍生而来。
 
 本项目的原始部分按 GPL-3.0 发布。上述第三方代码仍受其各自版权与许可证约束；本项目不重新许可这些代码。
 

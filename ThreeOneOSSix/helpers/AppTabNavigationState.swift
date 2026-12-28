@@ -10,9 +10,11 @@ enum AppSection: Int, CaseIterable, Identifiable {
     case cleaner
     case wallpapers
     case backup
-    case cheats
-    case account
-    case support
+    // Compass-custom tabs (appended; raw values must stay after upstream ones
+    // so persisted selections in UserDefaults remain stable).
+    case cheats = 100
+    case account = 101
+    case support = 102
 
     var id: Int { rawValue }
 }
@@ -37,26 +39,27 @@ extension AppSection {
 
     var systemImage: String {
         switch self {
-        case .home: return "house.fill"
+        case .home: return "square.grid.2x2.fill"
         case .new: return "clock.fill"
         case .sources: return "shippingbox.fill"
-        case .installed: return "shippingbox.fill"
+        case .installed: return "tray.full.fill"
         case .files: return "folder.fill"
         case .search: return "magnifyingglass"
         case .cleaner: return "sparkles"
         case .wallpapers: return "photo.on.rectangle.angled"
         case .backup: return "externaldrive.badge.timemachine"
-        case .cheats: return "scope"
-        case .account: return "person.fill"
-        case .support: return "headphones"
+        case .cheats: return "gamecontroller.fill"
+        case .account: return "person.crop.circle.fill"
+        case .support: return "questionmark.circle.fill"
         }
     }
 }
 
 enum TabBarSelection {
     static let storageKey = "tabbar.selection"
-    static let maxSections = 4
-    static let defaultRaw = "0,9,6,10"
+    static let maxSections = 5
+    /// home(0), files(4), search(5), cleaner(6), backup(8)
+    static let defaultRaw = "0,4,5,6,8"
     static let legacyDefaultRaw = "0,1,2,3,4"
 
     static func sections(from raw: String) -> [AppSection] {
@@ -103,6 +106,9 @@ struct FeatureVisibility: Equatable {
     let selectedSections: [AppSection]
     let wallpapersSupported: Bool
     let developerModeEnabled: Bool
+
+    /// Compass-custom gates ContentView forwards (login / maintenance /
+    /// forced-update). Default to false for upstream call sites.
     let isLoggedIn: Bool
     let isMaintenanceActive: Bool
     let isUpdateRequired: Bool
@@ -110,10 +116,23 @@ struct FeatureVisibility: Equatable {
     init(
         selectedSections: [AppSection],
         wallpapersSupported: Bool,
+        developerModeEnabled: Bool
+    ) {
+        self.selectedSections = selectedSections
+        self.wallpapersSupported = wallpapersSupported
+        self.developerModeEnabled = developerModeEnabled
+        self.isLoggedIn = false
+        self.isMaintenanceActive = false
+        self.isUpdateRequired = false
+    }
+
+    init(
+        selectedSections: [AppSection],
+        wallpapersSupported: Bool,
         developerModeEnabled: Bool,
-        isLoggedIn: Bool = false,
-        isMaintenanceActive: Bool = false,
-        isUpdateRequired: Bool = false
+        isLoggedIn: Bool,
+        isMaintenanceActive: Bool,
+        isUpdateRequired: Bool
     ) {
         self.selectedSections = selectedSections
         self.wallpapersSupported = wallpapersSupported
@@ -124,10 +143,10 @@ struct FeatureVisibility: Equatable {
     }
 
     var visibleSections: [AppSection] {
-        if isLoggedIn && !isMaintenanceActive && !isUpdateRequired {
-            return [.home, .cheats, .account, .support]
-        }
-        return [.home, .account, .support]
+        // Fixed product shape: 功能 / 文件 / 搜索 / 清理 / 备份. Wallpapers,
+        // repository and patch entry points live inside the feature hub
+        // instead of the tab bar.
+        [.home, .files, .search, .cleaner, .backup]
     }
 
     func isVisible(_ section: AppSection) -> Bool {

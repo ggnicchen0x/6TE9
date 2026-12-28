@@ -10,11 +10,20 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Select latest Xcode (iOS 26 SDK for Liquid Glass)
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
 
       - name: Show Xcode and scheme
         run: |
@@ -48,10 +57,12 @@ jobs:
       - name: Verify artifact matches source
         run: |
           APP="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Compass.app"
-          SENTINEL=$(grep -rhoE '"[A-Za-z0-9_./=-]{16,}"' ThreeOneOSSix --include='*.swift' \
-            | head -1 | tr -d '"')
-          if [[ -z "$SENTINEL" ]]; then
-            echo "FAIL: no >=16 byte source sentinel found" >&2
+          # Dedicated build-identity sentinel from helpers/BuildIdentity.swift.
+          # The @_used StaticString + compassAnchorBuildIdentity() reference
+          # in App.init guarantee it survives -O whole-module optimization.
+          SENTINEL="COMPASS_BUILD_SENTINEL_3_2_14_INTEGRATION"
+          if ! grep -qF "$SENTINEL" ThreeOneOSSix/helpers/BuildIdentity.swift; then
+            echo "FAIL: sentinel '$SENTINEL' not present in source" >&2
             exit 1
           fi
           COUNT=$(strings "$APP/Compass" | grep -cF "$SENTINEL" || true)
