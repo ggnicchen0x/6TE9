@@ -418,8 +418,10 @@ enum PatchTransaction {
             ) {
                 for (index, item) in resolved.reversed().enumerated() {
                     try beforeWrite?(index)
-                    if item.record.originalExisted, let backupName = item.record.backupFilename {
-                        let backup = transactionDirectory.appendingPathComponent(backupName)
+                    if item.record.originalExisted {
+                        let backup = transactionDirectory.appendingPathComponent(
+                            item.record.backupFilename!
+                        )
                         try atomicCopy(backup, to: item.target, fileManager: fileManager)
                     } else if fileManager.fileExists(atPath: item.target.path) {
                         try fileManager.removeItem(at: item.target)
@@ -834,8 +836,7 @@ enum PatchTransaction {
 
         for (record, target) in resolvedTargets.reversed() {
             if record.originalExisted {
-                guard let backupName = record.backupFilename else { continue }
-                let backup = transactionDirectory.appendingPathComponent(backupName)
+                let backup = transactionDirectory.appendingPathComponent(record.backupFilename!)
                 try atomicCopy(backup, to: target, fileManager: fileManager)
             } else if fileManager.fileExists(atPath: target.path) {
                 try fileManager.removeItem(at: target)

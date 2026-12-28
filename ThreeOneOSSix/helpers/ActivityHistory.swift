@@ -55,8 +55,7 @@ enum ActivityHistory {
     private static var fileURL: URL {
         let base = injectedRoot
             ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
-        return base.appendingPathComponent(fileName)
+        return base!.appendingPathComponent(fileName)
     }
 
     // MARK: - Persistence

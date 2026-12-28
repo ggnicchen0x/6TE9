@@ -433,7 +433,7 @@ struct WallpaperLabView: View {
     }
 
     private func sizeText(_ bytes: Int64) -> String {
-        FormatUtil.sizeText(bytes)
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 }
 
@@ -510,7 +510,7 @@ private struct WallpaperPackageDetailView: View {
     }
 
     private func sizeText(_ bytes: Int64) -> String {
-        FormatUtil.sizeText(bytes)
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 }
 
