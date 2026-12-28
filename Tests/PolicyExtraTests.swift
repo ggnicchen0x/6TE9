@@ -457,11 +457,12 @@ func runExtraTests_mg() {
             "CacheExtra": ["a": "b"],
         ], format: .binary, options: 0)
     }
-    try! mgData(uuid: "UUID-A").write(to: mgFile)
+    let mgOriginalBytes = mgData(uuid: "UUID-A")
+    try! mgOriginalBytes.write(to: mgFile)
     let mgRecord = try! center.recordOriginalIfNeeded(target: mgFile, feature: .gestalt, reason: "mg-orig")
     BackupCenter.preRestoreValidator = { _, _ in throw BackupError.restoreFailed("hook-blocked") }
     expectThrowsAny("preRestoreValidator blocks MG restore") { try center.restore(mgRecord) }
-    expect((try? Data(contentsOf: mgFile)) == mgData(uuid: "UUID-A"), "failed MG restore leaves target unchanged")
+    expect((try? Data(contentsOf: mgFile)) == mgOriginalBytes, "failed MG restore leaves target unchanged")
     BackupCenter.preRestoreValidator = nil
     // Make disk UUID different from payload so basic fallback compatibility rejects.
     try! mgData(uuid: "UUID-B").write(to: mgFile)
