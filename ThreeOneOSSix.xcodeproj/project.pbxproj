@@ -87,8 +87,6 @@
 		C07F09EF73BE46778F9EE07E /* CFXCallToneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48B09688222247CAAF55C73C /* CFXCallToneView.swift */; };
 		F4F8992FEE694DD2BA6AB32E /* CFXCallToneStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E166815D51349A7B604226C /* CFXCallToneStore.swift */; };
 		08C364C96C9640E9AE8E534E /* CFXCallToneCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 690AC92921B24E8BA791805F /* CFXCallToneCore.swift */; };
-		875D3EDA70B74DCA85CF240F /* FXUIComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A83A2F27232486C9D6B4FC3 /* FXUIComponents.swift */; };
-		7F772D19104F4D82A260AA11 /* FXLayoutCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 862A4D5F9BE046ADA0C0CB2A /* FXLayoutCore.swift */; };
 		3105A200 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A020; };
 		3105A201 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A021; };
 		3105A203 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A023; };
@@ -370,8 +368,6 @@
 		48B09688222247CAAF55C73C /* CFXCallToneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CFXCallToneView.swift; sourceTree = "<group>"; };
 		4E166815D51349A7B604226C /* CFXCallToneStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CFXCallToneStore.swift; sourceTree = "<group>"; };
 		690AC92921B24E8BA791805F /* CFXCallToneCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CFXCallToneCore.swift; sourceTree = "<group>"; };
-		8A83A2F27232486C9D6B4FC3 /* FXUIComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FXUIComponents.swift; sourceTree = "<group>"; };
-		862A4D5F9BE046ADA0C0CB2A /* FXLayoutCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FXLayoutCore.swift; sourceTree = "<group>"; };
 		3105A010 /* 3106.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "3106.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		3105A020 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		3105A021 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -616,22 +612,6 @@
 			path = views;
 			sourceTree = "<group>";
 		};
-		9A5FCF72C91147A0AF710865 /* Shared */ = {
-			isa = PBXGroup;
-			children = (
-				C5EBCFE006D24480B90F97AF /* HubSearchCore.swift */,
-			);
-			path = Shared;
-			sourceTree = "<group>";
-		};
-		23298C3F52224F6291B94FCF /* Features */ = {
-			isa = PBXGroup;
-			children = (
-				9A5FCF72C91147A0AF710865 /* Shared */,
-			);
-			path = Features;
-			sourceTree = "<group>";
-		};
 		4416A3310D9B449A8709BE6A /* views */ = {
 			isa = PBXGroup;
 			children = (
@@ -689,6 +669,8 @@
 			children = (
 				2B0852FEAB364D919BE72B19 /* FXUIComponents.swift */,
 				92C3B6C2164046A28B11286C /* FXLayoutCore.swift */,
+			
+				C5EBCFE006D24480B90F97AF /* HubSearchCore.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -827,23 +809,6 @@
 			path = Features;
 			sourceTree = "<group>";
 		};
-		6423E7693C0741A98A32BDDD /* Shared */ = {
-			isa = PBXGroup;
-			children = (
-				8A83A2F27232486C9D6B4FC3 /* FXUIComponents.swift */,
-				862A4D5F9BE046ADA0C0CB2A /* FXLayoutCore.swift */,
-			);
-			path = Shared;
-			sourceTree = "<group>";
-		};
-		31B202E795E54CA686F8BB1E /* Features */ = {
-			isa = PBXGroup;
-			children = (
-				6423E7693C0741A98A32BDDD /* Shared */,
-			);
-			path = Features;
-			sourceTree = "<group>";
-		};
 		3105A400 = {
 			isa = PBXGroup;
 			children = (
@@ -856,11 +821,9 @@
 			isa = PBXGroup;
 			children = (
 				BF32EE36DA9A4E85B49D81A1 /* views */,
-				23298C3F52224F6291B94FCF /* Features */,
 				4416A3310D9B449A8709BE6A /* views */,
 				1DC21C8696FE4961BF9B2FA3 /* helpers */,
 				7BB91EF90A9F407E90E2EBF2 /* Features */,
-				31B202E795E54CA686F8BB1E /* Features */,
 				3105A050 /* ThreeOneOSSix-Bridging-Header.h */,
 				3105A060 /* Info.plist */,
 				3105A020 /* App.swift */,
@@ -1280,8 +1243,6 @@
 				C07F09EF73BE46778F9EE07E /* CFXCallToneView.swift in Sources */,
 				F4F8992FEE694DD2BA6AB32E /* CFXCallToneStore.swift in Sources */,
 				08C364C96C9640E9AE8E534E /* CFXCallToneCore.swift in Sources */,
-				875D3EDA70B74DCA85CF240F /* FXUIComponents.swift in Sources */,
-				7F772D19104F4D82A260AA11 /* FXLayoutCore.swift in Sources */,
 				3105A200, 3105A201, 3105A203, 3105A204,
 				3105A205, 3105A206, 3105A207, 3105A209,
 				3106W200,
