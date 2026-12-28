@@ -30,6 +30,12 @@ struct ThreeOneOSSixApp: App {
         log("app: Compass \(appVersion) (\(appBuild)) launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName) cpu=\(cpu)")
         SandboxAccess.prepare()
         TempSpaceRegistry.purgeExpired()
+        // v3.2.13+: register MG compatibility hooks synchronously before replaying any
+        // interrupted write journals so .gestalt journals are verified.
+        MobileGestaltService.registerSafetyIntegrations()
+        DispatchQueue.global(qos: .utility).async {
+            BackupCenter.shared.recoverPendingJournals()
+        }
     }
 
     private var language: AppLanguage {
