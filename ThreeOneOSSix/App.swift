@@ -337,6 +337,18 @@ class AppState: ObservableObject {
         }
     }
 
+    /// UnlockView's cancel button. The kernel chain runs synchronously on
+    /// a background queue and the current KernelExploit API has no real
+    /// cooperative-cancel hook, so this clears the running flag and lets
+    /// the UI settle; the inflight run will finish on its own and its
+    /// completion handler resets `kernelExploitRunning` either way.
+    func cancelKernelExploit() {
+        guard kernelExploitRunning else { return }
+        kernelExploitRunning = false
+        exploitStatus = .notStarted
+        log("app: user cancelled kernel exploit retry — UI released, inflight work will drain")
+    }
+
     func runKernelExploitIfNeeded() {
         refreshKernelExploitStatus()
         guard !kernelExploitRunning,
