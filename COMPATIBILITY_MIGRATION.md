@@ -8,6 +8,8 @@ Rollback checkpoint: git tag `pre-compat-migration-2026-12-28` on commit `fdb46d
 
 **Update (third pass):** the boot-safety gate from upstream v3.2.14 is ported. `ThreeOneOSSix/helpers/GestaltBootSafetyPolicy.swift` is upstream lines 1 to 392 unchanged, plus a two-line header. Upstream's `FileEditSafetyPolicy` path guard is not imported, because Compass keeps its own path safety. The gate is wired to four Compass write paths: the preset engine (`GestaltPresetEngine.apply`), the MobileGestalt editor (`MobileGestaltService.setFlag`, which checks only bits that are not already ON), the field editor (`GestaltFieldEditorView.saveEntry`, where boot capability keys must take a Boolean value), and the native Siri AI region write (`GestaltRegionService.applySiriAINative`). Two new error cases, `GestaltPresetError.blockedByBootSafety` and `GestaltRegionError.blockedByBootSafety`, carry four-language strings. The new file is registered in `project.pbxproj` (IDs `3106GB01`, `3106GB02`) and in `Tests/run_policy_tests.sh`, and the upstream policy assertions are added to `Tests/main.swift`. **Not compiled and not run:** this machine has no Swift toolchain, so the Swift changes are checked by reading only. The branch is `compat/boot-safety-gate-2026-12-28`, a local commit with no push. The version matrix above is unchanged, because this pass adds no version support. The experimental Siri AI identity spoof is now disabled to match upstream. `GestaltRegionService.applySiriAIExperimental` throws `blockedByBootSafety` before any write, and its body sits under `#if false`. The Region page shows the retirement notice (`gestalt.region.experimental_disabled_notice`, four languages) in place of the enable button. Native Siri AI (`applySiriAINative`) is unchanged, and every model in its table is in the boot-safety AI matrix. One item is still open: identity writes (productType and artwork in `MobileGestaltService.apply`) are not gated.
 
+**Update (fourth pass, upstream v3.2.14 sync):** all 112 files that differ between `3106 latest` and `3106-main/ThreeOneOSSix`, and the 37 files that exist only upstream, were reviewed. Five source files take upstream code that is read-only or additive and changes no version-support decision: `ContainerIdentityResolver.swift` (upstream file, adds the read-only identity xattr), `ContainerBrowserLogic.swift` (appends `ContainerIdentityAttribute`, the parser for the iOS 27.2+ `com.apple.containermanager.identity` xattr; the migration-target block is not taken), `LaunchServicesStore.swift` (upstream file, 27.3 candidate layouts appended after the existing ones, duplicate-record path candidates, directory-existence preference; `allContainerPaths(forBundleID:)` is kept for `ContainerStore`), `ContainerStore.swift` (two hunks only: `readContainerMetadata` uses the identity xattr when the metadata plist is unreadable, and `inferredApp` checks the direct container tags first), and `GestaltPlistMerge.swift` (upstream file: a field import now passes each key through `GestaltBootSafetyPolicy.decideFieldEdit`, so identity keys and unverified capability bits are skipped and counted in `blocked`; `GestaltFieldEditorView` passes the machine and OS major). Tests cover identity-attribute parsing, layout order, the preferred-path helpers, and the identity-key block. **Not compiled and not run** (no Swift toolchain here). The version matrix is unchanged: this pass enables no version. The xattr and LaunchServices changes affect container identification on iOS 27.2 and 27.3 beta 1, the two 27.x lines the existing backends reach, and they are not device-verified.
+
 **Update (second pass):** the changes below are on branch `compat/ios-device-detection-2026-12-28` (commit `2784b17`), pushed to `origin`. They are not merged into `main`.
 
 - Fixed `hw.machine` parsing for Siri AI eligibility: `GestaltRegionService` read the iPhone family by dropping six characters without checking the `iPhone` prefix, so `Mac14,2` parsed as family 14. The parsing now lives in pure `DeviceCPU.iPhoneFamily(machine:)` and `DeviceCPU.isIPad(machine:)`, which return nil for non-iPhone product lines. Regression assertions were added to `Tests/main.swift`.
@@ -86,6 +88,55 @@ Each item below needs an authorization and verification step before any change. 
 
 Items 1 to 3 are not migrated. The request asked for each to be documented before any change, and no change was made.
 
+## Hotd0g backend: architecture, interfaces, licensing, integration
+
+The backend is upstream, not Compass. Compass has no hotd0g code and no hotd0g entries in `project.pbxproj`, the bridging header, or `SandboxAccess`. Nothing below is enabled by this pass.
+
+| Part | Upstream location | Role |
+|---|---|---|
+| C/ObjC shim | `exploit/hotd0g/Hotd0gShim.h` (74 lines), `Hotd0gShim.m` (2263 lines) | Exposes 15 entry points: `hd_connect`, `hd_grant`, `hd_fid_grant`, `hd_photos_grant`, `hd_local_carrier_grant`, `hd_status`, `hd_list`, `hd_read`, `hd_identity`, `hd_signature_info`, `hd_release_extension_handle`, `hd_reset_connection`, `hd_connection_state`, `hd_xpc_interrupted`, `hd_set_logger`. Each grant returns a real `sandbox_extension_consume` handle or a failure. |
+| Swift accessor | `helpers/Hotd0gAccess.swift` (585 lines) | Connection state machine, route plan per path category, handle cache with at-most-once release, diagnostics. Lines between `BEGIN_HD_PURE` and `END_HD_PURE` are Foundation-only path policy (`Hotd0gPathPolicy`) that the upstream authors kept testable on macOS. |
+| Backend selection | `helpers/SandboxAccess.swift` (`.hotd0g` case, multi-backend fallback) | Not present in Compass. |
+| Version routing | `helpers/SupportPolicy.swift` (`supportsHotD0g`, `verifiedIOS27HotD0gBuilds = ["24C69"]`, build-string validators) | Not present in Compass. Routing sends iOS 27.3 beta 2, RC and later to hotd0g. |
+
+Integration requirements, for the authorized development that would follow:
+
+- Two sources in the app target: `Hotd0gShim.m` and `Hotd0gAccess.swift`. Upstream also registers a `hotd0g` group in the project.
+- Bridging header: `#import "exploit/hotd0g/Hotd0gShim.h"`.
+- Runtime dependencies: an XPC connection to the VoiceShortcuts system service (error 4097 is an interruption of that connection), the FileProvider photos route, and `sandbox_extension_consume`. No extra framework link is needed for hotd0g itself. The `IOKit.framework` link belongs to the IOSurface probe.
+- Gating: `verifiedIOS27HotD0gBuilds` and the build-string validators. Compass must not widen them, or add the route, until the backend is authorized and tested on the named builds.
+
+Licensing: the shim header and source carry the GPL-3.0 notice of Simon Münch (lostfnm), 2026, with upstream local modifications noted in upstream `NOTICE.md`. Compass's `NOTICE.md` has no hotd0g entry. Add one before any hotd0g code ships. The project is GPL-3.0, so the license terms match.
+
+Security status: hotd0g is a sandbox escape for named iOS builds. Porting or modifying it is restricted development and needs written authorization. This pass does not port it.
+
+## Upstream sync decisions (fourth pass)
+
+| Upstream change | Decision | Reason |
+|---|---|---|
+| `ContainerIdentityResolver.swift`: identity xattr reader | Ported (upstream file) | Read-only, no exploit code. |
+| `ContainerBrowserLogic.swift`: `ContainerIdentityAttribute` | Ported (identity block only) | Pure parser. |
+| `LaunchServicesStore.swift`: 27.3 candidate layouts, duplicate-record paths | Ported, `allContainerPaths` kept | Pure byte parser. The 24C69 layouts are reachable only through a grant backend Compass does not have on 27.3 RC, so they add nothing to current support. |
+| `ContainerStore.swift`: `readContainerMetadata` and `inferredApp` tag block | Ported (two hunks) | These are the 27.2 identity fallbacks. |
+| `ContainerStore.swift`: resolution rewrite, catalog cache filter, removal of `pickActiveContainer` | Not ported | Behavior change. Upstream drops the Documents-content picker that Compass uses for multi-container apps (the Free Fire case noted in the code). Needs its own review and a multi-container regression test first. Also changes the `grantContainerAccess` signature. |
+| `GestaltPlistMerge.swift`: boot gate on field import | Ported, field editor passes machine and OS major | Closes the identity-key overwrite on the field-import path. |
+| `GrantRetry.swift`: error codes -12, -13, -4097 | Not ported | Those codes come from the hotd0g local-swap and XPC routes. |
+| `SupportPolicy.swift`: 26.7.3 worse_query, hotd0g routing, kernel build and SoC allowlists | Not ported | Version-table change or restricted exploit path. |
+| `MGCacheLayout.swift`: key constants via `CapabilityKey` | Not ported | Same values, refactor only. |
+| `GestaltKeys.swift`: force-cast in value formatter | Not ported | Compass's optional handling is safer. |
+| `DeviceCPU.swift`: no `iPhoneFamily` helper | Compass kept | Compass's version is the earlier fix. |
+| `Info.plist`, `DisplayIdentity.m`, `Utils.swift` log tag | Compass kept | Bundle IDs, display name, attribution seed, and log tag are Compass branding. |
+| `Features/*`, AdLock, AdSniffer, DeepSlim, KeypadTheme core, BatteryNativeInfo, PersonalizationHub | Not ported | Unrelated features. |
+
+## Compatibility gains and restricted dependencies (fourth pass)
+
+- **Supported-version gains:** none from version tables. The identity xattr and LaunchServices changes may help container identification on iOS 27.2 and 27.3 beta 1. Source-level only, not device-verified.
+- **Restricted, blocking iOS 27.3 RC (`24C69`) and later:** the hotd0g backend, as described above.
+- **Restricted, blocking iOS 26.7.3:** upstream extends worse_query to 26.7.3 (`patch <= 3`, citing WQFiles #91 on 23H131). Compass stops at 26.7.2. Needs written authorization and a 26.7.3 device test.
+- **Restricted, kernel chain:** `kexploit/*`, `offsets.m`/`offsets.h`, the kernel build allowlist, and the SoC allowlist. Needs per-build offsets that are not in this repository.
+- **Restricted, IOSurface UAF probe:** `exploit/iosurface_uaf_probe.*`, `IOSurfaceUAFProbe.swift`, `IOSurfaceUAFRunner.swift`, and the IOKit link.
+- **Authorization needed before any of the above is modified:** a written scope from the owner, a device test plan for the named builds, and the GPL-3.0 attribution entry.
+
 ## Build and CI
 
 Workflow file: `.github/workflows/build-unsigned-ipa.yml`. It runs on `macos-15` (changed in the second pass) and builds scheme `Compass`. The repository has no shared Xcode scheme (no `xcshareddata`), so CI relies on Xcode creating the `Compass` scheme from the target. Upstream has the same layout.
@@ -115,7 +166,7 @@ gh workflow run build-unsigned-ipa.yml --ref compat/boot-safety-gate-2026-12-28
   - **iOS 27.3 RC (`24C69`) and 27.3.1+**: upstream routes these to the hotd0g backend (`Hotd0gAccess.swift`, `exploit/hotd0g/*`). Compass has no hotd0g code. Porting the route table without the backend would claim support that the app cannot deliver, so it was not done.
   - **Kernel chain** (`kexploit/*`, `offsets.m`, kernel build and SoC allowlists): needs per-build offsets that are not in this repository.
   - Each item above needs written authorization before any restricted file is modified.
-- Identity writes are not gated: productType and artwork writes in `MobileGestaltService.apply` still run without the boot-safety policy.
+- Identity writes: the field-import path is now gated (fourth pass). The productType and artwork writes in `MobileGestaltService.apply` still run without the boot-safety policy.
 - The request named `3105-main`. No such folder exists. This report assumes `3106-main`. If `3105-main` is a different project, send its path and this report will be redone against it.
 - The Gitee update source (upstream 3.2.10 and 3.2.11) is not migrated. Main's update endpoint and branding are protected, and a channel change is a product decision.
 - Swift, Objective-C and C compile status is unknown. Nothing was compiled.

@@ -336,7 +336,9 @@ struct GestaltFieldEditorView: View {
                 let merged = try GestaltPlistIO.withExclusiveAccess {
                     let snapshot = try GestaltPlistIO.readRootWithFormat()
                     let result = try GestaltPlistMerge.mergingFieldImport(
-                        current: snapshot.root, imported: imported
+                        current: snapshot.root, imported: imported,
+                        machine: gestaltDeviceMachine(),
+                        osMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion
                     )
                     try GestaltPlistIO.writeRoot(
                         result.root, reason: "field-import", format: snapshot.format

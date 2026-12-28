@@ -1049,6 +1049,7 @@ enum ContainerStore {
     }
 
     static func readContainerMetadata(containerPath: String) -> ContainerMetadata? {
+        let xattrID = ContainerIdentityResolver.xattrIdentifier(containerPath: containerPath)
         let metadataPath = metadataPath(for: containerPath)
 
         var data: Data?
@@ -1065,14 +1066,14 @@ enum ContainerStore {
         }
         if data == nil { data = try? Data(contentsOf: URL(fileURLWithPath: metadataPath)) }
 
-        guard let validData = data,
-              let plist = try? PropertyListSerialization.propertyList(from: validData, options: [], format: nil) as? [String: Any] else {
-            return nil
+        let plist = data.flatMap { try? PropertyListSerialization.propertyList(from: $0, options: [], format: nil) as? [String: Any] } ?? nil
+        let bundleID = xattrID ?? (plist?["MCMMetadataIdentifier"] as? String ?? "")
+        guard !bundleID.isEmpty else { return nil }
+        if plist == nil {
+            return ContainerMetadata(bundleID: bundleID, displayName: bundleID)
         }
-
-        let bundleID = plist["MCMMetadataIdentifier"] as? String ?? ""
         var displayName = ""
-        if let info = plist["MCMMetadataInfo"] as? [String: Any] {
+        if let info = plist?["MCMMetadataInfo"] as? [String: Any] {
             displayName = (info["CFBundleDisplayName"] as? String) ?? (info["CFBundleName"] as? String) ?? ""
         }
         return ContainerMetadata(bundleID: bundleID, displayName: displayName)
@@ -1190,6 +1191,23 @@ enum ContainerStore {
         launchServicesIdentifiers: Set<String>
     ) -> InstalledApp? {
         guard UUID(uuidString: fallback.bundleID) != nil else { return fallback }
+
+        // Direct container tags (legacy identifier, then iOS 27.2 identity
+        // xattr) are read-only and belong to this exact directory.
+        let tagGrant = grantContainerAccess(fallback.containerPath)
+        let attrID = ContainerIdentityResolver.xattrIdentifier(containerPath: fallback.containerPath)
+        SandboxAccess.release(tagGrant)
+        if let attrID, ContainerBundleCandidateResolver.isValidBundleIdentifier(attrID),
+           !attrID.hasPrefix("group."), !attrID.hasPrefix("systemgroup.") {
+            let info = appInfoForBundleID(attrID) as? [String: Any] ?? [:]
+            return InstalledApp(
+                bundleID: attrID,
+                name: AppDisplayNamePolicy.resolve(bundleID: attrID, candidates: [info["name"] as? String ?? ""]),
+                containerPath: fallback.containerPath,
+                version: info["version"] as? String ?? "",
+                icon: info["icon"] as? UIImage
+            )
+        }
 
         // LaunchServices is the strongest source on iOS 27.2+: it pairs the
         // container path with its bundle id directly, without MCM, the

@@ -2187,6 +2187,56 @@ expect(GestaltBootSafetyPolicy.decideValueWrite(
     key: "UIParallaxCapability"
 ) == .allow, "value writes to runtime keys stay allowed")
 
+// MARK: - Container identity, LaunchServices layouts, field-import gate (ported from upstream 3.2.14)
+do {
+    func attrData(_ s: String) -> Data { Data(s.utf8) }
+    expect(ContainerIdentityAttribute.parse(xattrData: attrData("v: 01\nschema: 002\nuuid: 1234\nidentifier: com.example.app\n")) == "com.example.app",
+           "container identity xattr yields the identifier line")
+    expect(ContainerIdentityAttribute.parse(xattrData: attrData("v: 01\r\nidentifier: com.crlf.app\r\n")) == "com.crlf.app",
+           "container identity xattr tolerates CRLF line endings")
+    expect(ContainerIdentityAttribute.parse(xattrData: attrData("identifier: com.a.one\nidentifier: com.a.two\n")) == nil,
+           "container identity xattr with two identifier lines is refused")
+    expect(ContainerIdentityAttribute.parse(xattrData: attrData("identifier: com.bad app\n")) == nil,
+           "container identity xattr with whitespace in the value is refused")
+    expect(ContainerIdentityAttribute.parse(xattrData: attrData("identifier:   \n")) == nil,
+           "container identity xattr with an empty value is refused")
+    expect(ContainerIdentityAttribute.parse(xattrData: Data()) == nil,
+           "empty container identity xattr is refused")
+
+    let layoutLabels = LaunchServicesStore.candidateLayoutLabels
+    if let early = layoutLabels.firstIndex(of: "27.3c"),
+       let confirmed = layoutLabels.firstIndex(of: "27.3b-confirmed") {
+        expect(early < confirmed, "confirmed 27.3 layouts are appended after the earlier candidates")
+    } else {
+        expect(false, "27.3c and 27.3b-confirmed layout labels are registered")
+    }
+    expect(layoutLabels.contains("27.3t"), "27.3t candidate layout is registered")
+
+    expect(LaunchServicesStore.preferredExistingPath(among: ["", "/a", "/b"], fileExists: { $0 == "/b" }) == "/b",
+           "preferred existing path skips empty and missing candidates")
+    expect(LaunchServicesStore.preferredExistingPath(among: ["/a"], fileExists: { _ in false }) == nil,
+           "preferred existing path is nil when no candidate exists")
+    expect(LaunchServicesStore.preferredExistingBundlePath(among: ["/x/Folder", "/y/Demo.app"], fileExists: { _ in true }) == "/y/Demo.app",
+           "bundle path preference keeps only .app candidates")
+
+    let identityCurrent: [String: Any] = [
+        "CacheUUID": "ABCD-1234",
+        "CacheExtra": ["h9jDsbgj7xIVeIQ8S3/X3Q": "iPhone16,1"],
+    ]
+    let identityImported: [String: Any] = [
+        "CacheUUID": "ABCD-1234",
+        "CacheExtra": ["h9jDsbgj7xIVeIQ8S3/X3Q": "iPhone17,1"],
+    ]
+    let identityImport = try? GestaltPlistMerge.mergingFieldImport(
+        current: identityCurrent, imported: identityImported
+    )
+    let identityExtra = (identityImport?.root["CacheExtra"] as? [String: Any]) ?? [:]
+    expect((identityExtra["h9jDsbgj7xIVeIQ8S3/X3Q"] as? String) == "iPhone16,1",
+           "field import cannot overwrite the productType identity key")
+    expect(identityImport?.blocked == ["h9jDsbgj7xIVeIQ8S3/X3Q"],
+           "field import reports the blocked identity key")
+}
+
 if failures == 0 {
     print("PASS: \(checks) policy checks")
     exit(0)
