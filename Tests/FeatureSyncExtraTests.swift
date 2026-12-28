@@ -551,7 +551,8 @@ func runExtraKLX() {
 
     // Check exact 24MB boundary explicitly (6 * 4MB = 24MB, fits; plus 1 byte exceeds).
     expect(KLXCore.fitsArchiveBudget(inputBytes: 1024, entryByteCounts: sixBy3), "exact 24MB expanded sum allowed")
-    expectFalse(KLXCore.fitsArchiveBudget(inputBytes: 1024, entryByteCounts: [4 * 1_048_576, 4 * 1_048_576, 4 * 1_048_576, 4 * 1_048_576, 4 * 1_048_576, 4 * 1_048_576 - 1, 2]), "sum 24MB+1 rejected while every entry <= 4MB")
+    let overBudget: [Int64] = [4 * 1_048_576, 4 * 1_048_576, 4 * 1_048_576, 4 * 1_048_576, 4 * 1_048_576, 4 * 1_048_576 - 1, 2]
+    expectFalse(KLXCore.fitsArchiveBudget(inputBytes: 1024, entryByteCounts: overBudget), "sum 24MB+1 rejected while every entry <= 4MB")
 
     // 4. ZIP entry whitelist & path safety
     expect(KLXCore.isWhitelistedArchivePath("0.png"), "0.png whitelisted")
@@ -2634,7 +2635,7 @@ func runExtraDGZ() {
         manyFrames += "{\"imageIndex\":0,\"symbol\":\"s\(i)\"}"
     }
     manyFrames += "]}]}"
-    let manyReport = DGZCrashCore.parseIPS(Data(#"{"name":"A","bug_type":"309"}"#.utf8 + Data("\n".utf8) + Data(manyFrames.utf8)))
+    let manyReport = DGZCrashCore.parseIPS(Data(#"{"name":"A","bug_type":"309"}"#.utf8) + Data("\n".utf8) + Data(manyFrames.utf8))
     expect(manyReport?.topFrames.count == 5, "topFrames capped at 5")
 }
 
