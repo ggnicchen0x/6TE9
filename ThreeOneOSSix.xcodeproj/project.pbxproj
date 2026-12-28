@@ -1111,7 +1111,7 @@
 			dependencies = (
 			);
 			name = 3106;
-			productName = 3106;
+			productName = Compass;
 			productReference = 3105A010;
 			productType = "com.apple.product-type.application";
 		};
@@ -1467,7 +1467,7 @@
 				MARKETING_VERSION = 3.2.14;
 				OTHER_LDFLAGS = "-lz";
 				PRODUCT_BUNDLE_IDENTIFIER = com.compass.app;
-				PRODUCT_NAME = 3106;
+				PRODUCT_NAME = Compass;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = "ThreeOneOSSix/ThreeOneOSSix-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -1501,7 +1501,7 @@
 				MARKETING_VERSION = 3.2.14;
 				OTHER_LDFLAGS = "-lz";
 				PRODUCT_BUNDLE_IDENTIFIER = com.compass.app;
-				PRODUCT_NAME = 3106;
+				PRODUCT_NAME = Compass;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = "ThreeOneOSSix/ThreeOneOSSix-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
