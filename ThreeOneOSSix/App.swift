@@ -347,6 +347,11 @@ class AppState: ObservableObject {
                     } else {
                         log("app: \(backend.displayName) access active")
                     }
+                    // Warm LaunchServices snapshot in the background so the first
+                    // patch apply doesn't pay the cold store discovery/parse cost.
+                    DispatchQueue.global(qos: .utility).async {
+                        _ = ContainerStore.launchServicesSnapshot()
+                    }
                 } else {
                     self.exploitStatus = .failed(method: backend.displayName, code: -1)
                     if backend == .worseQuery && !SandboxAccess.hasAppGroup {

@@ -127,6 +127,15 @@ enum SandboxAccess {
                 release(handle)
                 return true
             }
+            // On iOS 26.6.1+ root traversal grants on .../Data/Application return -4
+            // while child container grants still succeed via bad_query.
+            let childPath = NSHomeDirectory()
+            let childHandle = grant(path: childPath)
+            if childHandle >= 0 {
+                release(childHandle)
+                log("sandbox: bad_query verified on child container (root returned \(handle))")
+                return true
+            }
             return false
         case .worseQuery:
             // Probe worse_query itself first (no fallback inside raw helper).

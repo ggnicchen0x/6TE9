@@ -48,7 +48,7 @@ struct CloudCatalogResponse: Codable {
 final class CloudPatchService {
     static let shared = CloudPatchService()
 
-    private let baseURL = "http://fi7.bot-hosting.cloud:25037"
+    private let baseURL = CompassEndpoint.baseURLString
     private static let hmacKey: String = {
         let encoded: [UInt8] = [
             0xff, 0xf7, 0xcc, 0xd6, 0xd5, 0xce, 0xd0, 0x93,

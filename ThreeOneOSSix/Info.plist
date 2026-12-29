@@ -78,16 +78,7 @@
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
-		<key>NSExceptionDomains</key>
-		<dict>
-			<key>fi7.bot-hosting.cloud</key>
-			<dict>
-				<key>NSExceptionAllowsInsecureHTTPLoads</key>
-				<true/>
-				<key>NSIncludesSubdomains</key>
-				<true/>
-			</dict>
-		</dict>
+		<!-- No cleartext ATS exception for the Compass API. It is HTTPS only (see CompassEndpoint). -->
 	</dict>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

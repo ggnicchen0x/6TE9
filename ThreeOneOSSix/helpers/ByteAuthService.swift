@@ -12,14 +12,24 @@ extension Notification.Name {
     static let byteMaintenanceActive = Notification.Name("byteMaintenanceActive")
 }
 
+/// Single source of truth for the Compass API origin. HTTPS only.
+/// Tests/run_transport_policy_tests.sh fails the build if a cleartext origin
+/// or an ATS exception for this host is reintroduced.
+enum CompassEndpoint {
+    static let baseURLString = "https://fi7.bot-hosting.cloud:25037"
+}
+
 final class ByteAuthService {
     static let shared = ByteAuthService()
 
-    private let baseURL = "http://fi7.bot-hosting.cloud:25037"
+    private let baseURL = CompassEndpoint.baseURLString
+    // Ephemeral: no on-disk URL cache, cookie jar or credential store. Session
+    // tokens and license keys live in the Keychain only.
     private let session = URLSession(configuration: {
-        let c = URLSessionConfiguration.default
+        let c = URLSessionConfiguration.ephemeral
         c.timeoutIntervalForRequest = 15
         c.timeoutIntervalForResource = 30
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
         return c
     }())
 
@@ -294,7 +304,10 @@ final class ByteAuthService {
         guard let token = authToken, let licKey = savedLicenseKey else {
             return ValidateResult(valid: false, forceLogout: true, expiresAt: nil, remainingSeconds: nil, detail: "No session.", updateRequired: nil, maintenance: nil)
         }
+        return await validate(token: token, licenseKey: licKey)
+    }
 
+    private func validate(token: String, licenseKey licKey: String) async -> ValidateResult {
         guard let url = URL(string: "\(baseURL)/api/v2/auth/validate") else {
             return ValidateResult(valid: false, forceLogout: false, expiresAt: nil, remainingSeconds: nil, detail: "Invalid URL.", updateRequired: nil, maintenance: nil)
         }
@@ -570,31 +583,49 @@ final class ByteAuthService {
         setProfileImage(nil)
     }
 
+    /// Deep links are untrusted input: any app or web page can open compass://.
+    /// The token from the URL is checked with the server before anything is
+    /// written to the Keychain. The URL's expires_at is ignored; the server's
+    /// answer is used. A forged link leaves stored state unchanged.
     func handleActivationURL(_ url: URL) {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let queryItems = components.queryItems else { return }
 
-        let key = queryItems.first(where: { $0.name == "key" })?.value?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        let udid = queryItems.first(where: { $0.name == "udid" })?.value?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        let token = queryItems.first(where: { $0.name == "token" })?.value
-        let expiresAt = queryItems.first(where: { $0.name == "expires_at" })?.value
+        let key = (queryItems.first(where: { $0.name == "key" })?.value ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let udid = (queryItems.first(where: { $0.name == "udid" })?.value ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let token = (queryItems.first(where: { $0.name == "token" })?.value ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
 
-        if let udid = udid, !udid.isEmpty {
-            saveUDIDToKeychain(udid)
-        }
+        guard !key.isEmpty, key.count <= 64,
+              !token.isEmpty, token.count <= 512 else { return }
 
-        if let key = key, !key.isEmpty, let token = token, !token.isEmpty {
-            keychainWrite(Self.tokenKey, value: token)
-            keychainWrite(Self.licenseKey, value: key)
-            keychainWrite(Self.expiresKey, value: expiresAt ?? "LIFETIME")
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.loginTimeKey)
+        Task { [weak self] in
+            guard let self else { return }
+            let result = await self.validate(token: token, licenseKey: key)
+            guard result.valid else { return }
 
-            startHeartbeat()
+            await MainActor.run {
+                if Self.isPlausibleUDID(udid) {
+                    self.saveUDIDToKeychain(udid)
+                }
+                self.keychainWrite(Self.tokenKey, value: token)
+                self.keychainWrite(Self.licenseKey, value: key)
+                self.keychainWrite(Self.expiresKey, value: result.expiresAt ?? "LIFETIME")
+                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.loginTimeKey)
 
-            DispatchQueue.main.async {
+                self.startHeartbeat()
                 NotificationCenter.default.post(name: .byteDidLogin, object: nil)
             }
         }
+    }
+
+    /// Accepts the UDID shapes Apple uses (40 hex, or 8-4-... with dashes). Anything
+    /// else is rejected so a link cannot plant an arbitrary device identifier.
+    private static func isPlausibleUDID(_ value: String) -> Bool {
+        guard !value.isEmpty, value.count <= 64 else { return false }
+        return value.allSatisfy { $0.isHexDigit || $0 == "-" }
     }
 
     func saveUDIDToKeychain(_ udid: String) {

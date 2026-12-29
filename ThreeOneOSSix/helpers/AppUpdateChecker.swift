@@ -45,7 +45,7 @@ enum AppUpdateChecker {
         }
     }
 
-    private static let statusURL = "http://fi7.bot-hosting.cloud:25037/api/v2/auth/version-check"
+    private static let statusURL = CompassEndpoint.baseURLString + "/api/v2/auth/version-check"
     private static var lastCheckTime: Date?
     private static let throttleInterval: TimeInterval = 60
 

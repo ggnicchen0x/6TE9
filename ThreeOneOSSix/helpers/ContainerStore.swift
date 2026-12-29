@@ -701,10 +701,14 @@ enum ContainerStore {
             systemDataRoot,
         ]
         for root in daemonRoots {
-            var containers = enumerateDirectoriesWithTraversalGrant(path: root)
-            if containers.isEmpty {
-                containers = enumerateDirectories(path: root)
-            }
+            // Stop once a higher-priority root (e.g. InternalDaemon) already
+            // yielded a valid .csstore; avoids a multi-second Pathleak sweep
+            // on /var/mobile/Containers/Data/System.
+            if !candidates.isEmpty { break }
+            // enumerateDirectoriesWithTraversalGrant already falls back to
+            // enumerateDirectories, so a second empty-check call only repeats
+            // the same Pathleak sweep.
+            let containers = enumerateDirectoriesWithTraversalGrant(path: root)
             let cachePaths = containers.map {
                 ($0 as NSString).appendingPathComponent("Library/Caches")
             }
@@ -712,8 +716,10 @@ enum ContainerStore {
                 inspectDirectoryConcurrent(cachePaths[index])
             }
         }
-        inspectDirectoryConcurrent("/var/db/lsd")
-        inspectDirectoryConcurrent("/var/mobile/Library/Caches")
+        if candidates.isEmpty {
+            inspectDirectoryConcurrent("/var/db/lsd")
+            inspectDirectoryConcurrent("/var/mobile/Library/Caches")
+        }
 
         if let best = candidates.max(by: { left, right in
             if left.modifiedAt != right.modifiedAt {

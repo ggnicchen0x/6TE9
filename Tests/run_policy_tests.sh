@@ -33,6 +33,10 @@ fi
 # a missing key renders the raw key string in the UI.
 "$ROOT/Tests/check_strings_alignment.sh"
 
+# Transport policy: HTTPS-only API origin, no ATS cleartext exception, and
+# deep-link activation validates with the server before storing credentials.
+bash "$ROOT/Tests/run_transport_policy_tests.sh"
+
 # Issue #3 regression: a bare `Set.contains` function reference passed to
 # allSatisfy can resolve to a different overload under whole-module -O.
 if grep -rn '\.allSatisfy([A-Za-z0-9_.]*\.contains)' "$ROOT/ThreeOneOSSix" --include='*.swift' >/dev/null; then

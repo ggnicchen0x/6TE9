@@ -8,13 +8,15 @@ on:
     branches: [3106, main]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Show Xcode and scheme
         run: |
