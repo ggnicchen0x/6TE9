@@ -58,20 +58,7 @@ struct RepositoryHomeView: View {
                 // no sideload path, so hand the file to the share sheet for
                 // the user's own signing tool.
                 guard let url = notification.object as? URL else { return }
-                let activity = UIActivityViewController(
-                    activityItems: [url],
-                    applicationActivities: nil
-                )
-                // iPad requires a popover source or presentation crashes.
-                if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                   let root = scene.keyWindow?.rootViewController {
-                    activity.popoverPresentationController?.sourceView = root.view
-                    activity.popoverPresentationController?.sourceRect = CGRect(
-                        x: root.view.bounds.midX, y: root.view.bounds.maxY - 8,
-                        width: 1, height: 1
-                    )
-                    root.present(activity, animated: true)
-                }
+                AppPresentation.presentShareSheet(items: [url])
             }
         }
     }

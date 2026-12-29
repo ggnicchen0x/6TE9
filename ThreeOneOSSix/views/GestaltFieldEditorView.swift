@@ -275,20 +275,7 @@ struct GestaltFieldEditorView: View {
                 try data.write(to: url, options: .atomic)
                 DispatchQueue.main.async {
                     isBusy = false
-                    let activity = UIActivityViewController(
-                        activityItems: [url],
-                        applicationActivities: nil
-                    )
-                    // iPad requires a popover source or presentation crashes.
-                    if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                       let root = scene.keyWindow?.rootViewController {
-                        activity.popoverPresentationController?.sourceView = root.view
-                        activity.popoverPresentationController?.sourceRect = CGRect(
-                            x: root.view.bounds.midX, y: root.view.bounds.maxY - 8,
-                            width: 1, height: 1
-                        )
-                        root.present(activity, animated: true)
-                    }
+                    AppPresentation.presentShareSheet(items: [url])
                 }
             } catch {
                 DispatchQueue.main.async {

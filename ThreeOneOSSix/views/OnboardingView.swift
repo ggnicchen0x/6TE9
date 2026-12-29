@@ -189,6 +189,7 @@ struct OnboardingView: View {
                 versionBadge(title: "iOS 18", detail: ExploitSupportPolicy.verifiedIOS18Range)
                 versionBadge(title: "iOS 26", detail: "\(ExploitSupportPolicy.verifiedIOS26BadQueryRange)")
                 versionBadge(title: "iOS 27", detail: ExploitSupportPolicy.verifiedIOS27Range)
+                versionBadge(title: "iOS 27.3", detail: ExploitSupportPolicy.ios27BuildGatedDisplayValue)
             }
             .padding(.horizontal, 28)
 

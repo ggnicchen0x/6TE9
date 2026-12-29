@@ -1696,3 +1696,20 @@
 "support.faq_a2" = "Kiểm tra Cài đặt để xem phiên bản iOS được hỗ trợ.";
 "support.faq_q3" = "Ứng dụng bị sập khi mở?";
 "support.faq_a3" = "Ký lại ứng dụng với quyền App Group.";
+
+/* iOS 27.3 hotd0g route & error strings */
+"sandbox.error.swap_busy" = "Một tiến trình khác đang giữ khóa tráo bộ nhớ đệm truy cập. Chưa có thao tác đặt lại nào được thực hiện. Hãy thử lại sau ít phút; đừng liên tục đặt lại bộ nhớ đệm truy cập thủ công.";
+"sandbox.error.swap_recovery_failed" = "Khôi phục bộ nhớ đệm truy cập sandbox thất bại. Thư mục cache đã lưu và tệp đánh dấu được giữ nguyên (không tự đặt lại dữ liệu). Hãy khởi động lại thiết bị, hoặc vào Chẩn đoán sandbox và nhấn thủ công \"Đặt lại bộ nhớ đệm truy cập\" rồi thử lại.";
+"sandbox.error.xpc_interrupted_4097" = "Kết nối VoiceShortcuts XPC bị gián đoạn (4097). Đã dừng các yêu cầu hàng loạt; hãy thử lại sau hoặc sau khi khởi động lại thiết bị.";
+"route.notice.title" = "Thông báo kênh truy cập sandbox";
+"route.notice.worse_first" = "Trên iOS 27.3 beta 1 trở xuống, hệ thống ưu tiên dùng lỗ hổng cũ worse_query; nếu bị từ chối quyền sẽ tự động thử lỗ hổng mới hotd0g.";
+"route.notice.fallback_active" = "Lỗ hổng cũ worse_query không cấp được quyền, nên phiên này đã tự động chuyển sang (hoặc ưu tiên) lỗ hổng mới hotd0g.";
+"route.notice.hotd0g_primary" = "Apple đã vá worse_query từ iOS 27.3 beta 2 nên hệ thống này dùng lỗ hổng mới hotd0g làm kênh chính. Dữ liệu hệ thống và các khu vực ngoài tầm hotd0g sẽ không khả dụng.";
+"route.hotd0g.4097.title" = "Kết nối hotd0g mới bị ngắt (4097)";
+"route.hotd0g.4097.mach_denied" = "Sandbox đã chặn tra cứu dịch vụ VoiceShortcuts (mach-lookup bị từ chối). Hãy đảm bảo app chạy độc lập thay vì trong sandbox của ứng dụng khác như LiveContainer và kiểm tra chữ ký.";
+"route.hotd0g.4097.no_identity" = "VoiceShortcuts chỉ phản hồi app có danh tính chữ ký xác định được, nhưng chữ ký hiện tại thiếu application-identifier. Hãy ký lại bằng công cụ khác (ví dụ SideStore hoặc AltStore với Apple ID cá nhân).";
+"route.hotd0g.4097.identity_mismatch" = "VoiceShortcuts từ chối kết nối vì định danh chữ ký (%@) không khớp Bundle ID cài đặt thực tế (%@). Nếu ký bằng công cụ chứng chỉ, hãy mở rộng Bundle Identifier, bật 'Use Certificate Bundle ID' ('Match provisioning identifier' trong Signulous), ký lại, xóa biểu tượng cũ ngoài màn hình rồi cài lại. Nếu vẫn lỗi, hồ sơ cấu hình thiếu quyền — hãy thử ký bằng Apple ID cá nhân qua SideStore / AltStore.";
+"route.hotd0g.4097.service" = "Danh tính chữ ký đã khớp nhưng dịch vụ VoiceShortcuts không phản hồi hoặc bị ngắt. Hãy đảm bảo app Phím tắt (Shortcuts) hệ thống chưa bị xóa và đã mở ít nhất một lần. Chờ vài giây rồi quét lại; nếu vẫn lỗi, hãy khởi động lại máy.";
+"route.mode.worse_short" = "Ưu tiên worse_query, dự phòng hotd0g";
+"route.mode.hotd0g_short" = "hotd0g (worse_query đã bị vá)";
+"unlock.primary_route" = "Chiến lược kênh sandbox";

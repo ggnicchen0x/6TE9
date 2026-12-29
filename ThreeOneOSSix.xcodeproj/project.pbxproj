@@ -16,6 +16,8 @@
 		3105A207 /* MG.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A027; };
 		3105A209 /* bad_query.c in Sources */ = {isa = PBXBuildFile; fileRef = 3105A029; };
 		3106W200 /* worse_query.m in Sources */ = {isa = PBXBuildFile; fileRef = 3106W030; };
+		3106HD01 /* Hotd0gShim.m in Sources */ = {isa = PBXBuildFile; fileRef = 3106HD02; };
+		3106HD11 /* Hotd0gAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106HD12; };
 		3106W201 /* SandboxAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106W033; };
 		3106W901 /* SandboxDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106W903; };
 		3106W905 /* GrantRetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106W907; };
@@ -209,6 +211,9 @@
 		3106W031 /* worse_query.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = worse_query.h; sourceTree = "<group>"; };
 		3106W032 /* ThreeOneOSSix.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ThreeOneOSSix.entitlements; sourceTree = "<group>"; };
 		3106W033 /* SandboxAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxAccess.swift; sourceTree = "<group>"; };
+		3106HD02 /* Hotd0gShim.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Hotd0gShim.m; sourceTree = "<group>"; };
+		3106HD03 /* Hotd0gShim.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Hotd0gShim.h; sourceTree = "<group>"; };
+		3106HD12 /* Hotd0gAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hotd0gAccess.swift; sourceTree = "<group>"; };
 		3106W903 /* SandboxDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxDiagnostics.swift; sourceTree = "<group>"; };
 		3106W907 /* GrantRetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrantRetry.swift; sourceTree = "<group>"; };
 		3105A041 /* mcm_bridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mcm_bridge.h; sourceTree = "<group>"; };
@@ -452,12 +457,22 @@
 				3105A040 /* bad_query.h */,
 				3106W030 /* worse_query.m */,
 				3106W031 /* worse_query.h */,
+				3106HD10 /* hotd0g */,
 				3105A030 /* mcm_bridge.m */,
 				3105A041 /* mcm_bridge.h */,
 				3105F100 /* wallpaper_zip.c */,
 				3105F101 /* wallpaper_zip.h */,
 			);
 			path = exploit;
+			sourceTree = "<group>";
+		};
+		3106HD10 /* hotd0g */ = {
+			isa = PBXGroup;
+			children = (
+				3106HD03 /* Hotd0gShim.h */,
+				3106HD02 /* Hotd0gShim.m */,
+			);
+			path = hotd0g;
 			sourceTree = "<group>";
 		};
 		3105A404 /* views */ = {
@@ -543,6 +558,7 @@
 				3105L101 /* PackageRepositoryStore.swift */,
 				3105L105 /* RepositoryPresentationSupport.swift */,
 				3105A113 /* SupportPolicy.swift */,
+				3106HD12 /* Hotd0gAccess.swift */,
 				3105D140 /* LanguageResolver.swift */,
 				3105D141 /* OnboardingStore.swift */,
 				3105D142 /* SQLiteSidecarPolicy.swift */,
@@ -738,6 +754,8 @@
 				3105A200, 3105A201, 3105A203, 3105A204,
 				3105A205, 3105A206, 3105A207, 3105A209,
 				3106W200,
+				3106HD01,
+				3106HD11,
 				3106W201,
 				3106W901,
 				3106W905,

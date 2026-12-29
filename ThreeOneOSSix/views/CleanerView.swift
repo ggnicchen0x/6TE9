@@ -107,6 +107,7 @@ struct CleanerView: View {
     private var cleanerList: some View {
         if records.isEmpty {
             List {
+                noticeSection
                 crashLogSection
                 if isScanning {
                     loadingSection
@@ -116,12 +117,31 @@ struct CleanerView: View {
             }
         } else {
             List {
+                noticeSection
                 summarySection
                 crashLogSection
                 applicationsSection
                 if isScanning {
                     loadingSection
                 }
+            }
+        }
+    }
+
+    private var cleanerNoticeCard: RouteStatusNoticeCard? {
+        if let failureCard = RouteNoticeBuilder.hotD0gFailureCard(language: language) {
+            return failureCard
+        }
+        return RouteNoticeBuilder.routeModeCard(language: language)
+    }
+
+    @ViewBuilder
+    private var noticeSection: some View {
+        if let card = cleanerNoticeCard {
+            Section {
+                card
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
             }
         }
     }

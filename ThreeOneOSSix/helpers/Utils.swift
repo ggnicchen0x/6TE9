@@ -14,9 +14,15 @@ enum FormatUtil {
 // MARK: - Global logger
 class AppLog: ObservableObject {
     static let shared = AppLog()
+    private static let maxEntries = 2_000
     @Published var entries: [String] = []
     func append(_ msg: String) {
-        DispatchQueue.main.async { self.entries.append(msg) }
+        DispatchQueue.main.async {
+            self.entries.append(msg)
+            if self.entries.count > Self.maxEntries {
+                self.entries.removeFirst(self.entries.count - Self.maxEntries)
+            }
+        }
     }
 }
 /// Original stderr, kept open before `setupLogCapture` redirects fd 2. Writing
@@ -55,8 +61,10 @@ private var logCapturePipe: Pipe?
 // exploit progress and failures are visible without a debugger.
 func setupLogCapture() {
     guard logCapturePipe == nil else { return }  // already set up
+    var openedConsoleFD = false
     if consoleStderrFD < 0 {
         consoleStderrFD = dup(STDERR_FILENO)
+        openedConsoleFD = consoleStderrFD >= 0
     }
     let pipe = Pipe()
     logCapturePipe = pipe  // retain!
@@ -65,20 +73,28 @@ func setupLogCapture() {
     setvbuf(stderr, nil, _IONBF, 0)
     let writeFd = pipe.fileHandleForWriting.fileDescriptor
     if dup2(writeFd, STDOUT_FILENO) < 0 || dup2(writeFd, STDERR_FILENO) < 0 {
-        log("setupLogCapture: dup2 failed, log capture disabled")
+        pipe.fileHandleForReading.readabilityHandler = nil
+        try? pipe.fileHandleForWriting.close()
+        try? pipe.fileHandleForReading.close()
         logCapturePipe = nil
+        if openedConsoleFD && consoleStderrFD >= 0 {
+            close(consoleStderrFD)
+            consoleStderrFD = -1
+        }
+        log("setupLogCapture: dup2 failed, log capture disabled")
         return
     }
 
     pipe.fileHandleForReading.readabilityHandler = { handle in
         let data = handle.availableData
-        guard !data.isEmpty else { return }
+        if data.isEmpty {
+            handle.readabilityHandler = nil
+            return
+        }
         if let text = String(data: data, encoding: .utf8) {
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty {
-                DispatchQueue.main.async {
-                    AppLog.shared.append(trimmed)
-                }
+                AppLog.shared.append(trimmed)
             }
         }
     }
@@ -94,6 +110,8 @@ enum AppInfo {
         let v = ProcessInfo.processInfo.operatingSystemVersion
         return (v.majorVersion, v.minorVersion, v.patchVersion)
     }
+    /// Legacy floating-point representation (collides if minor >= 10).
+    /// Prefer `versionTuple` for all comparisons and gating.
     static var doubleVersion: Double {
         let v = versionTuple; return Double(v.major) + Double(v.minor) / 10.0
     }
@@ -103,6 +121,16 @@ enum AppInfo {
     /// comparing against GitHub release tags.
     static var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    }
+
+    /// The APP's own build number (CFBundleVersion).
+    static var appBuild: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
+    }
+
+    /// Human-readable OS version paired with the cached kernel build string.
+    static var osVersionWithBuild: String {
+        "\(osVersion) (\(cachedOSBuild))"
     }
     static var osBuild: String {
         var size: size_t = 0
@@ -151,6 +179,56 @@ enum AppInfo {
     static var isHomeButton: Bool {
         let sel = NSSelectorFromString("_hasHomeButton")
         return UIDevice.responds(to: sel) && (UIDevice.perform(sel)?.takeUnretainedValue() as? Bool ?? false)
+    }
+}
+
+// MARK: - Scene & Presentation Helpers
+enum AppPresentation {
+    /// Returns the most suitable connected `UIWindowScene` without relying on
+    /// deprecated `UIApplication.shared.windows` APIs.
+    static func activeWindowScene() -> UIWindowScene? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.first(where: { $0.activationState == .foregroundActive })
+            ?? scenes.first(where: { $0.activationState == .foregroundInactive })
+            ?? scenes.first
+    }
+
+    /// Collects windows across connected `UIWindowScene` instances.
+    static func activeWindows() -> [UIWindow] {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+    }
+
+    /// Finds the top-most presented view controller in the active window scene.
+    static func topViewController() -> UIViewController? {
+        guard let scene = activeWindowScene() else { return nil }
+        let window = scene.keyWindow
+            ?? scene.windows.first(where: { $0.isKeyWindow })
+            ?? scene.windows.first
+        guard var controller = window?.rootViewController else { return nil }
+        while let presented = controller.presentedViewController, !presented.isBeingDismissed {
+            controller = presented
+        }
+        return controller
+    }
+
+    /// Presents a `UIActivityViewController` safely on iPhone and iPad/multi-scene.
+    @discardableResult
+    static func presentShareSheet(items: [Any]) -> Bool {
+        guard let presenter = topViewController() else { return false }
+        let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        if let popover = activity.popoverPresentationController {
+            popover.sourceView = presenter.view
+            popover.sourceRect = CGRect(
+                x: presenter.view.bounds.midX,
+                y: presenter.view.bounds.maxY - 8,
+                width: 1,
+                height: 1
+            )
+        }
+        presenter.present(activity, animated: true)
+        return true
     }
 }
 

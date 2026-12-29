@@ -79,16 +79,30 @@ enum SandboxDiagnostics {
         return "not learned"
     }
 
+    /// Display key for a grant result code in diagnostics. Codes `-13` (Caches
+    /// recovery failure — scene preserved, no auto reset) and `-12` (swap lock
+    /// busy — retry later, never reset) have dedicated meanings distinct from
+    /// the legacy `GrantRetry` table.
+    private static func failureKey(for code: Int64) -> String {
+        switch code {
+        case -13: return "sandbox.error.swap_recovery_failed"
+        case -12: return "sandbox.error.swap_busy"
+        default: return GrantRetry.failureKey(for: code)
+        }
+    }
+
     /// Paste-ready diagnostic report (modeled after LogView.shareText).
     /// Includes OS/build, machine, app version, backend, App Group, probe
     /// result, LS layout hit, and the recent grant ring.
     static func exportText(probeResult: Bool? = nil, lsLayoutHit: String? = nil) -> String {
         var lines: [String] = []
-        lines.append("3106 Sandbox Diagnostics")
-        lines.append("iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) — \(AppInfo.machineName)")
-        lines.append("App: \(AppInfo.appVersion) — Generated: \(Date())")
+        lines.append("Compass Sandbox Diagnostics")
+        lines.append("iOS \(AppInfo.osVersionWithBuild) — \(AppInfo.machineName)")
+        lines.append("App: \(AppInfo.appVersion) (\(AppInfo.appBuild)) — Generated: \(Date())")
         lines.append("Backend: \(SandboxAccess.backend.displayName)")
         lines.append("App Group: \(SandboxAccess.appGroup ?? "(none)")")
+        lines.append("Hotd0g: \(Hotd0gAccess.diagnosticLine())")
+        lines.append("Backend fallback: \(SandboxAccess.fallbackDiagnosticSummary)")
         if let probeResult {
             lines.append("Probe: \(probeResult ? "ok" : "FAILED")")
         } else {
@@ -109,7 +123,7 @@ enum SandboxDiagnostics {
             for entry in snapshot {
                 let verdict = entry.code >= 0
                     ? "ok"
-                    : "FAIL(\(entry.code) = \(GrantRetry.failureKey(for: entry.code)))"
+                    : "FAIL(\(entry.code) = \(Self.failureKey(for: entry.code)))"
                 lines.append("  [\(df.string(from: entry.at))] \(entry.backend) \(verdict) path=\(entry.path)")
             }
         }
