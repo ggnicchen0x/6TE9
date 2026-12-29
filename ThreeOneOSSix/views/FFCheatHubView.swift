@@ -495,6 +495,10 @@ struct FFCheatHubView: View {
         log("patch: applying \(entry.featureID) (\(entry.variant.shortName))...")
         Task.detached(priority: .userInitiated) {
             do {
+                let auth = await ByteAuthService.shared.validate()
+                if auth.forceLogout || (!auth.valid && auth.detail != "Network error.") {
+                    throw CloudPatchError.notAuthenticated
+                }
                 log("patch: [\(entry.featureID)] fetching patch data...")
                 let fetchStart = CFAbsoluteTimeGetCurrent()
                 let data = try await FFPatchCatalog.patchData(for: entry)

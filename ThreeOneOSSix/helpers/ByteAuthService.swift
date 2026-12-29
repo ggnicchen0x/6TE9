@@ -131,11 +131,12 @@ final class ByteAuthService {
     }
 
     var userName: String? {
-        UserDefaults.standard.string(forKey: Self.userNameKey)
+        keychainRead(Self.userNameKey) ?? UserDefaults.standard.string(forKey: Self.userNameKey)
     }
 
     func setUserName(_ name: String) {
-        UserDefaults.standard.set(name, forKey: Self.userNameKey)
+        keychainWrite(Self.userNameKey, value: name)
+        UserDefaults.standard.removeObject(forKey: Self.userNameKey)
     }
 
     private var profileImageURL: URL? {
@@ -151,7 +152,7 @@ final class ByteAuthService {
     func setProfileImage(_ image: UIImage?) {
         guard let url = profileImageURL else { return }
         if let image = image, let data = image.jpegData(compressionQuality: 0.8) {
-            try? data.write(to: url)
+            try? data.write(to: url, options: .completeFileProtectionUnlessOpen)
         } else {
             try? FileManager.default.removeItem(at: url)
         }
@@ -225,9 +226,8 @@ final class ByteAuthService {
     func startHeartbeat() {
         stopHeartbeat()
         guard keychainRead(Self.tokenKey) != nil else { return }
-        if isLifetime { return }
 
-        if isExpired {
+        if !isLifetime, isExpired {
             forceLogout(reason: "License expired.")
             return
         }
