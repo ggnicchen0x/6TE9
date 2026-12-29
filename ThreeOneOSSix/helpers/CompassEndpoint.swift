@@ -4,5 +4,5 @@ import Foundation
 /// Tests/run_transport_policy_tests.sh fails the build if a cleartext origin
 /// or an ATS exception for this host is reintroduced.
 enum CompassEndpoint {
-    static let baseURLString = "https://fi7.bot-hosting.cloud:25037"
+    static let baseURLString = "https://ios.byteforce.shop"
 }

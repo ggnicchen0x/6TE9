@@ -5,7 +5,6 @@ struct SettingsView: View {
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var appState: AppState
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
-    @AppStorage("sound.effects.enabled") private var soundEffectsEnabled = true
     @AppStorage("compass.unlock_degree") private var unlockDegree: Int = 0
     @State private var isLoggedIn = ByteAuthService.shared.isLoggedIn
 
@@ -41,31 +40,6 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle(isOn: $soundEffectsEnabled) {
-                        Label(
-                            language.text("settings.sound_effects"),
-                            systemImage: "speaker.wave.2"
-                        )
-                    }
-                    // W5d: store-artwork fallback for icon-less migration
-                    // rows; off keeps the app fully offline.
-                    Toggle(isOn: Binding(
-                        get: { StoreIconFallbackService.isEnabled },
-                        set: { StoreIconFallbackService.setEnabled($0) }
-                    )) {
-                        Label(
-                            language.text("settings.storeicon_fallback"),
-                            systemImage: "network"
-                        )
-                    }
-                } header: {
-                    Text(language.text("settings.sound_effects"))
-                } footer: {
-                    Text(language.text("settings.sound_effects_footer"))
-                }
-
-
-                Section {
                     HStack {
                         Label("Unlock Degree", systemImage: "location.north.circle")
                         Spacer()
@@ -88,11 +62,6 @@ struct SettingsView: View {
                     LabeledContent(language.text("settings.ios_version"), value: "\(AppInfo.osVersion) (\(AppInfo.osBuild))")
                     LabeledContent(language.text("settings.access_backend"), value: SandboxAccess.backend.displayName)
                     LabeledContent(language.text("settings.app_group"), value: appGroupStatus)
-                    NavigationLink {
-                        SandboxDiagnosticsView()
-                    } label: {
-                        Label(language.text("sandbox.diag.title"), systemImage: "stethoscope")
-                    }
                 }
 
                 if isLoggedIn {
@@ -117,9 +86,13 @@ struct SettingsView: View {
                 }
 
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.black.ignoresSafeArea())
             .tint(AppTheme.accent)
             .navigationTitle(language.text("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarBackground(Color(white: 0.06), for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(language.text("common.done")) { dismiss() }
