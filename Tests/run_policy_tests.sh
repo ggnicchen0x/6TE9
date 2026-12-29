@@ -35,7 +35,7 @@ fi
 
 # Issue #3 regression: a bare `Set.contains` function reference passed to
 # allSatisfy can resolve to a different overload under whole-module -O.
-if rg -n '\.allSatisfy\([A-Za-z0-9_.]+\.contains\)' "$ROOT/ThreeOneOSSix" --glob '*.swift' >/dev/null; then
+if grep -rn '\.allSatisfy([A-Za-z0-9_.]*\.contains)' "$ROOT/ThreeOneOSSix" --include='*.swift' >/dev/null; then
   echo "FAIL: bare contains function reference remains (issue #3)" >&2
   exit 1
 fi
