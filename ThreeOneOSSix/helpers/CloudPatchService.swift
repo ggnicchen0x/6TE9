@@ -322,7 +322,7 @@ final class CloudPatchService {
     }
 
     private func appVersion() -> String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.1"
     }
 
     private func parseErrorDetail(_ data: Data) -> String? {
