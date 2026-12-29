@@ -162,11 +162,30 @@ enum FFPatchCatalog {
     @MainActor
     static func loadCatalogIfNeeded() async {
         if cloudFeatures.isEmpty {
-            await refreshCatalog()
+            log("catalog: refreshing from server...")
+            let start = CFAbsoluteTimeGetCurrent()
+            do {
+                cloudFeatures = try await CloudPatchService.shared.fetchCatalog(forceRefresh: false)
+                lastFetchError = nil
+                let elapsed = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
+                log("catalog: ready — \(cloudFeatures.count) features (\(elapsed)ms)")
+            } catch {
+                let elapsed = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
+                log("catalog: load failed — \(error.localizedDescription) (\(elapsed)ms)")
+                lastFetchError = error
+            }
         } else {
-            log("catalog: \(cloudFeatures.count) features already loaded, background refresh...")
             Task { await refreshCatalog() }
         }
+    }
+
+    @MainActor
+    static func cacheKey(for entry: FFCheatEntry) -> String {
+        if let feature = cloudFeatures.first(where: { $0.id == entry.featureID }),
+           feature.files != nil {
+            return "\(entry.featureID)_\(entry.variant.catalogKey)"
+        }
+        return entry.featureID
     }
 
     @MainActor

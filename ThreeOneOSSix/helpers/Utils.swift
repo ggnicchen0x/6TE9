@@ -30,17 +30,94 @@ class AppLog: ObservableObject {
 /// in-app Log view shows; without it the redirect swallows everything.
 private var consoleStderrFD: Int32 = -1
 
-func log(_ msg: String) {
-    let line = "[NXVD/\(buildStamp)] \(msg)"
-    AppLog.shared.append(line)
-    let fd = consoleStderrFD
-    if fd >= 0 {
-        var bytes = Array(line.utf8)
-        bytes.append(0x0A)
-        bytes.withUnsafeBytes { buffer in
-            _ = write(fd, buffer.baseAddress, buffer.count)
+private let logTimestampFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "HH:mm:ss.SSS"
+    return f
+}()
+
+private enum LogFilter {
+    private static let noiseSubstrings = [
+        "container candidate ",
+        "visible patches cached",
+        "already loaded, background refresh",
+        "catalog cache hit",
+    ]
+
+    private static let allowedPrefixes = [
+        "app:",
+        "sandbox:",
+        "exploit:",
+        "kexploit:",
+        "hotd0g:",
+        "bad_query",
+        "worse_query",
+        "catalog:",
+        "cloud:",
+        "patch:",
+        "patch-svc:",
+        "backup:",
+        "browser:",
+        "container:",
+        "enumerate:",
+        "auth:",
+        "[bad_query]",
+        "[worse_query]",
+        "[hotd0g]",
+    ]
+
+    static func category(for raw: String) -> String? {
+        let lower = raw.lowercased()
+        for noise in noiseSubstrings where lower.contains(noise) {
+            return nil
         }
+
+        let isError = lower.contains("failed") || lower.contains("error") || lower.contains("denied")
+        let matchesAllowed = allowedPrefixes.contains { lower.hasPrefix($0) }
+        guard matchesAllowed || isError else { return nil }
+
+        if lower.hasPrefix("sandbox:") || lower.hasPrefix("exploit:") || lower.hasPrefix("kexploit:")
+            || lower.hasPrefix("hotd0g:") || lower.hasPrefix("[bad_query]") || lower.hasPrefix("[worse_query]")
+            || lower.hasPrefix("[hotd0g]") || lower.hasPrefix("bad_query") || lower.hasPrefix("worse_query") {
+            return "SANDBOX"
+        }
+        if lower.hasPrefix("catalog:") || lower.hasPrefix("cloud:") || lower.hasPrefix("auth:") {
+            return "FETCH"
+        }
+        if lower.hasPrefix("patch:") || lower.hasPrefix("patch-svc:") || lower.hasPrefix("backup:") {
+            return "PATCH"
+        }
+        if lower.hasPrefix("browser:") || lower.hasPrefix("container:") || lower.hasPrefix("enumerate:") {
+            return "CONTAINER"
+        }
+        if lower.hasPrefix("app:") {
+            return "APP"
+        }
+        return isError ? "ERROR" : "INFO"
     }
+}
+
+private func formatLogLine(_ raw: String, category: String) -> String {
+    let ts = logTimestampFormatter.string(from: Date())
+    return "[\(ts)] [\(category)] \(raw)"
+}
+
+private func writeToConsoleStderr(_ line: String) {
+    let fd = consoleStderrFD
+    guard fd >= 0 else { return }
+    var bytes = Array(line.utf8)
+    bytes.append(0x0A)
+    bytes.withUnsafeBytes { buffer in
+        _ = write(fd, buffer.baseAddress, buffer.count)
+    }
+}
+
+func log(_ msg: String) {
+    guard let category = LogFilter.category(for: msg) else { return }
+    let line = formatLogLine(msg, category: category)
+    AppLog.shared.append(line)
+    writeToConsoleStderr(line)
 }
 
 /// Build stamp for every log line ("[NXVD/3.2.5-24] ..."), so a device log
@@ -92,9 +169,13 @@ func setupLogCapture() {
             return
         }
         if let text = String(data: data, encoding: .utf8) {
-            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty {
-                AppLog.shared.append(trimmed)
+            for rawLine in text.components(separatedBy: .newlines) {
+                let trimmed = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty,
+                      let category = LogFilter.category(for: trimmed) else { continue }
+                let formatted = formatLogLine(trimmed, category: category)
+                AppLog.shared.append(formatted)
+                writeToConsoleStderr(formatted)
             }
         }
     }

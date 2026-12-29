@@ -18,7 +18,7 @@ fail() {
 
 # 1. The single endpoint constant is HTTPS.
 ENDPOINT_FILE="$SRC/helpers/ByteAuthService.swift"
-if ! grep -qE 'static let baseURLString = "https://' "$ENDPOINT_FILE"; then
+if ! grep -qE 'static let baseURLString = "https://' "$SRC/helpers/CompassEndpoint.swift"; then
   fail "CompassEndpoint.baseURLString is not an https:// URL"
 fi
 

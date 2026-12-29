@@ -269,6 +269,7 @@ class AppState: ObservableObject {
         if !exploitStatus.isSuccess {
             runKernelExploitIfNeeded()
         }
+        Task { await FFPatchCatalog.loadCatalogIfNeeded() }
     }
 
     /// True when the app should offer the Unlock screen: a kernel backend that

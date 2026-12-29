@@ -459,7 +459,8 @@ struct FFCheatHubView: View {
            let uuid = UUID(uuidString: uuidStr) {
             return uuid
         }
-        guard let data = CloudPatchService.shared.cachedPatchData(featureID: entry.featureID),
+        let key = FFPatchCatalog.cacheKey(for: entry)
+        guard let data = CloudPatchService.shared.cachedPatchData(featureID: key),
               let decoded = try? PatchPackageCodec.decode(data, password: nil) else { return nil }
         saveProjectMapping(featureID: entry.featureID, projectID: decoded.project.id)
         return decoded.project.id
@@ -587,10 +588,10 @@ struct FFCheatHubView: View {
         let entries = filteredEntries
         guard !entries.isEmpty, ByteAuthService.shared.isLoggedIn else { return }
         let uncached = entries.filter {
-            CloudPatchService.shared.cachedPatchData(featureID: $0.featureID) == nil
+            let key = FFPatchCatalog.cacheKey(for: $0)
+            return CloudPatchService.shared.cachedPatchData(featureID: key) == nil
         }
         if uncached.isEmpty {
-            log("patch: all \(entries.count) visible patches cached")
             return
         }
         log("patch: prefetching \(uncached.count)/\(entries.count) visible patches...")
