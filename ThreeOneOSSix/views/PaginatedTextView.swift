@@ -75,7 +75,7 @@ struct PaginatedTextView: View {
                               systemImage: copied ? "checkmark" : "doc.on.doc")
                     }
 
-                    ShareLink(item: text) {
+                    CompatShareLink(item: text) {
                         Label(language.text("diagnostics.share"), systemImage: "square.and.arrow.up")
                     }
                 }

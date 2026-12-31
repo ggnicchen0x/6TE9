@@ -19,13 +19,13 @@ struct MigrationResumeView: View {
     var body: some View {
         List {
             Section {
-                LabeledContent(language.text("migration.resume.source"),
+                CompatLabeledContent(language.text("migration.resume.source"),
                                value: receipt.plan.sourceBundleID)
-                LabeledContent(language.text("migration.resume.target"),
+                CompatLabeledContent(language.text("migration.resume.target"),
                                value: receipt.plan.targetBundleID)
-                LabeledContent(language.text("migration.preview.mode"),
+                CompatLabeledContent(language.text("migration.preview.mode"),
                                value: language.text("migration.mode.\(receipt.plan.mode.rawValue)"))
-                LabeledContent(language.text("migration.progress.files"),
+                CompatLabeledContent(language.text("migration.progress.files"),
                                value: "\(receipt.completedFiles) / \(receipt.plan.fileCount)")
                 if let reason = receipt.failureReason {
                     Text(reason).font(.caption).foregroundStyle(.secondary)
@@ -78,7 +78,7 @@ struct MigrationResumeView: View {
                     resume()
                 } label: {
                     Label(language.text("migration.resume.continue"), systemImage: "play.circle")
-                        .fontWeight(.semibold)
+                        .compatFontWeight(.semibold)
                 }
                 .disabled(!canResume)
 

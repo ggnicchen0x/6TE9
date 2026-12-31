@@ -51,7 +51,7 @@ struct MigrationConfigBackupView: View {
             }
         }
         .sheet(item: $applySet) { set in
-            NavigationStack {
+            CompatNavigationStack {
                 MigrationApplyConfigView(set: set) { set, target, mode in
                     apply(set: set, to: target, mode: mode)
                 }
@@ -181,7 +181,7 @@ struct MigrationApplyConfigView: View {
         List {
             if let target = target {
                 Section {
-                    LabeledContent(language.text("migration.preview.target"), value: target.displayName)
+                    CompatLabeledContent(language.text("migration.preview.target"), value: target.displayName)
                     Picker(language.text("migration.mode"), selection: $mode) {
                         Text(language.text("migration.mode.merge")).tag(TransferMode.merge)
                         Text(language.text("migration.mode.replace")).tag(TransferMode.replace)
@@ -189,7 +189,7 @@ struct MigrationApplyConfigView: View {
                     Button(language.text("configbackup.apply.confirm")) {
                         onApply(set, target, mode)
                     }
-                    .fontWeight(.semibold)
+                    .compatFontWeight(.semibold)
                 } footer: {
                     Text(language.text("configbackup.apply.footer"))
                 }
@@ -256,10 +256,10 @@ struct MigrationConfigSetDetail: View {
     var body: some View {
         List {
             Section {
-                LabeledContent(language.text("migration.preview.source"), value: set.manifest.sourceAppName)
-                LabeledContent(language.text("configbackup.detail.files"),
+                CompatLabeledContent(language.text("migration.preview.source"), value: set.manifest.sourceAppName)
+                CompatLabeledContent(language.text("configbackup.detail.files"),
                                value: "\(set.manifest.files.count)")
-                LabeledContent(language.text("configbackup.detail.scope"),
+                CompatLabeledContent(language.text("configbackup.detail.scope"),
                                value: set.manifest.plistOnly ? "plist" : "full")
             }
             Section {

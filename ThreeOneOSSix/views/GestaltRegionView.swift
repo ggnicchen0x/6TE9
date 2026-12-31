@@ -132,31 +132,31 @@ struct GestaltRegionView: View {
     private var snapshotSection: some View {
         Section {
             if let snapshot {
-                LabeledContent(language.text("gestalt.region.machine")) {
+                CompatLabeledContent(language.text("gestalt.region.machine")) {
                     Text(snapshot.machine)
                         .font(.caption.monospaced())
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-                LabeledContent(language.text("gestalt.region.country")) {
+                CompatLabeledContent(language.text("gestalt.region.country")) {
                     Text(snapshot.country).font(.caption.monospaced())
                 }
-                LabeledContent(language.text("gestalt.region.sales")) {
+                CompatLabeledContent(language.text("gestalt.region.sales")) {
                     Text(snapshot.region).font(.caption.monospaced())
                 }
-                LabeledContent(language.text("gestalt.region.sysconfig")) {
+                CompatLabeledContent(language.text("gestalt.region.sysconfig")) {
                     Text(snapshot.regionFromSysconfig ?? language.text("gestalt.region.value_missing"))
                         .font(.caption.monospaced())
                 }
-                LabeledContent(language.text("gestalt.region.noncache")) {
+                CompatLabeledContent(language.text("gestalt.region.noncache")) {
                     Text(snapshot.nonCacheRegionInfo ?? language.text("gestalt.region.value_missing"))
                         .font(.caption.monospaced())
                 }
-                LabeledContent(language.text("gestalt.region.mode")) {
+                CompatLabeledContent(language.text("gestalt.region.mode")) {
                     Text(regionModeText(snapshot.unlockMode))
                         .font(.caption)
                 }
-                LabeledContent(language.text("gestalt.region.regulatory")) {
+                CompatLabeledContent(language.text("gestalt.region.regulatory")) {
                     Text(snapshot.regulatory).font(.caption.monospaced())
                 }
                 if snapshot.hasStaleNonCacheValue {

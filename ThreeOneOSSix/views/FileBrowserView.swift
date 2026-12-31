@@ -127,7 +127,7 @@ struct FileBrowserView: View {
             }
             .listStyle(.insetGrouped)
             .environment(\.defaultMinListRowHeight, AppTheme.fileRowHeight)
-            .scrollDismissesKeyboard(.interactively)
+            .compatScrollDismissesKeyboardInteractively()
             .overlay {
                 Group {
                     switch overlayState {
@@ -148,16 +148,7 @@ struct FileBrowserView: View {
         }
         .navigationTitle(currentPath == containerPath ? title : (currentPath as NSString).lastPathComponent)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(for: FileBrowserDestination.self) { destination in
-            FileBrowserView(
-                containerPath: destination.containerPath,
-                startPath: destination.startPath,
-                title: destination.title,
-                bundleID: destination.bundleID,
-                readOnly: destination.readOnly,
-                filesTabSession: filesTabSession
-            )
-        }
+        .compatFileBrowserDestination(tabSession: filesTabSession)
         .toolbar {
             if let filesTabSession {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -289,7 +280,7 @@ struct FileBrowserView: View {
             .ignoresSafeArea()
         }
         .sheet(item: $viewerRequest) { request in
-            NavigationStack {
+            CompatNavigationStack {
                 switch request {
                 case .sqlite(let path):
                     SQLiteViewerView(path: path)
@@ -463,14 +454,15 @@ struct FileBrowserView: View {
             .buttonStyle(.plain)
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 12))
         } else if entry.isDirectory {
-            NavigationLink(
-                value: FileBrowserDestination(
+            CompatFileBrowserLink(
+                destination: FileBrowserDestination(
                     containerPath: containerPath,
                     startPath: entry.path,
                     title: entry.name,
                     bundleID: bundleID,
                     readOnly: readOnly
-                )
+                ),
+                filesTabSession: filesTabSession
             ) {
                 FileEntryRow(entry: entry, language: language, selectionState: nil)
             }
@@ -532,7 +524,7 @@ struct FileBrowserView: View {
             }
             Divider()
         }
-        ShareLink(item: URL(fileURLWithPath: entry.path)) {
+        CompatShareLink(item: URL(fileURLWithPath: entry.path)) {
             Label(language.text("browser.share"), systemImage: "square.and.arrow.up")
         }
         if !entry.isDirectory {
@@ -1994,7 +1986,7 @@ struct FileQuickLookView: View {
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 if let previewURL {
-                    ShareLink(item: previewURL) {
+                    CompatShareLink(item: previewURL) {
                         Image(systemName: "square.and.arrow.up")
                     }
                 }

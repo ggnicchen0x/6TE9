@@ -1,5 +1,4 @@
 import SwiftUI
-import PhotosUI
 import CoreGraphics
 
 /// Launch-artwork customization: replaces the app's SpringBoard snapshot
@@ -14,7 +13,7 @@ struct LaunchArtworkView: View {
     @State private var app: InstalledApp?
     @State private var groups: [LaunchArtworkService.SnapshotGroup] = []
     @State private var isLoadingGroups = false
-    @State private var photoSelection: PhotosPickerItem?
+    @State private var showPhotoPicker = false
     @State private var selectedImage: CGImage?
     @State private var riskShowing = false
     @State private var isRunning = false
@@ -42,6 +41,13 @@ struct LaunchArtworkView: View {
             LaunchArtworkAppPicker { picked in
                 showPicker = false
                 selectApp(picked)
+            }
+        }
+        .sheet(isPresented: $showPhotoPicker) {
+            CompatPhotoPickerSheet { data in
+                if let data, let uiImage = UIImage(data: data) {
+                    selectedImage = uiImage.cgImage
+                }
             }
         }
         .sheet(isPresented: $riskShowing) {
@@ -136,7 +142,9 @@ struct LaunchArtworkView: View {
     @ViewBuilder
     private var photoSection: some View {
         Section {
-            PhotosPicker(selection: $photoSelection, matching: .images) {
+            Button {
+                showPhotoPicker = true
+            } label: {
                 Label(language.text("launchartwork.pick_photo"), systemImage: "photo")
             }
             .disabled(groups.allSatisfy { !$0.isEditable })
@@ -146,7 +154,7 @@ struct LaunchArtworkView: View {
                     riskShowing = true
                 } label: {
                     Label(language.text("launchartwork.apply"), systemImage: "paintbrush.fill")
-                        .fontWeight(.semibold)
+                        .compatFontWeight(.semibold)
                 }
                 .disabled(isRunning)
             }
@@ -231,7 +239,7 @@ struct LaunchArtworkAppPicker: View {
     let onPick: (InstalledApp) -> Void
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 if apps.isEmpty {
                     HStack { ProgressView().controlSize(.small) }

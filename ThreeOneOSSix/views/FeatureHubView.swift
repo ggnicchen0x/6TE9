@@ -16,16 +16,16 @@ struct FeatureHubView: View {
     let onOpenLogs: () -> Void
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 Section {
-                    LabeledContent(language.text("home.version"), value: appVersion)
-                    LabeledContent(
+                    CompatLabeledContent(language.text("home.version"), value: appVersion)
+                    CompatLabeledContent(
                         language.text("home.backend"),
                         value: SandboxAccess.backend.displayName
                     )
                     if SandboxAccess.needsWorseQuery {
-                        LabeledContent(
+                        CompatLabeledContent(
                             language.text("home.app_group"),
                             value: appGroupText
                         )

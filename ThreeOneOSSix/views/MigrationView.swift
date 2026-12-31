@@ -43,7 +43,7 @@ struct MigrationView: View {
             }
         }
         .sheet(item: $flow) { flow in
-            NavigationStack {
+            CompatNavigationStack {
                 MigrationDirectorySelectView(flow: flow)
             }
         }
@@ -156,7 +156,7 @@ struct MigrationAppPicker: View {
     let onPicked: (InstalledApp, InstalledApp) -> Void
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 if source == nil {
                     Section {
@@ -383,7 +383,7 @@ struct MigrationDirectorySelectView: View {
             }
         }
         .sheet(isPresented: $showMapping) {
-            NavigationStack {
+            CompatNavigationStack {
                 MigrationMappingView(mappings: selected) { updated in
                     selected = updated
                 }
@@ -402,7 +402,7 @@ struct MigrationDirectorySelectView: View {
             )
         }
         .sheet(isPresented: $showPreview) {
-            NavigationStack {
+            CompatNavigationStack {
                 MigrationPreviewView(
                     flow: flow, selected: selected, mode: mode,
                     preSnapshotTarget: preSnapshotTarget,

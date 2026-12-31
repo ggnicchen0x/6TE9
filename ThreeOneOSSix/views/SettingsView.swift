@@ -9,7 +9,7 @@ struct SettingsView: View {
     @State private var isLoggedIn = ByteAuthService.shared.isLoggedIn
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
                     headerCard
@@ -43,12 +43,11 @@ struct SettingsView: View {
             .tint(AppTheme.accent)
             .navigationTitle(language.text("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarBackground(Color(white: 0.06), for: .navigationBar)
+            .compatNavigationBarDark()
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(language.text("common.done")) { dismiss() }
-                        .fontWeight(.semibold)
+                        .compatFontWeight(.semibold)
                         .foregroundStyle(AppTheme.accent)
                 }
             }

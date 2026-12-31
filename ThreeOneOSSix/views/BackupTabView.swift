@@ -18,7 +18,7 @@ struct BackupTabView: View {
     @State private var hasLoaded = false
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 migrationSection
                 autoBackupSection
@@ -100,10 +100,10 @@ struct BackupTabView: View {
 
     private var snapshotSection: some View {
         Section {
-            LabeledContent(language.text("backup.tab.snapshot_count")) {
+            CompatLabeledContent(language.text("backup.tab.snapshot_count")) {
                 Text("\(records.count)").monospacedDigit()
             }
-            LabeledContent(language.text("backup.tab.storage_usage")) {
+            CompatLabeledContent(language.text("backup.tab.storage_usage")) {
                 Text(ByteCountFormatter.string(fromByteCount: storageUsage, countStyle: .file))
                     .monospacedDigit()
             }

@@ -66,7 +66,7 @@ struct ByteSplashView: View {
                         Text("by")
                             .font(.caption2.weight(.medium))
                             .foregroundStyle(Color.white.opacity(0.35))
-                            .tracking(1.5)
+                            .compatTracking(1.5)
                         Text("Nicchen")
                             .font(.system(size: 15, weight: .semibold, design: .rounded))
                             .foregroundStyle(Color.white.opacity(0.85))

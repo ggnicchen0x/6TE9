@@ -6,7 +6,7 @@ struct CompassSupportView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
                     headerCard
@@ -22,8 +22,7 @@ struct CompassSupportView: View {
             .background(AppTheme.pageBackground)
             .navigationTitle(language.text("support.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarBackground(Color(white: 0.06), for: .navigationBar)
+            .compatNavigationBarDark()
             .opacity(entranceShown ? 1 : 0)
             .offset(y: entranceShown ? 0 : 10)
             .onAppear {

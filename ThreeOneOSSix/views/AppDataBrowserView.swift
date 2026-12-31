@@ -99,9 +99,22 @@ struct AppDataBrowserView: View {
             .id(tabSession.selectedTabID)
     }
 
+    @ViewBuilder
     private func navigationContent(tabID: UUID) -> some View {
-        NavigationStack(path: navigationPath(for: tabID)) {
-            appList
+        if #available(iOS 16.0, *) {
+            NavigationStack(path: navigationPath(for: tabID)) {
+                configuredAppList
+            }
+        } else {
+            NavigationView {
+                configuredAppList
+            }
+            .navigationViewStyle(.stack)
+        }
+    }
+
+    private var configuredAppList: some View {
+        appList
             .navigationTitle(language.text("browser.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -143,25 +156,7 @@ struct AppDataBrowserView: View {
                     reload()
                 }
             }
-            .navigationDestination(for: FileBrowserDestination.self) { destination in
-                if destination.startPath == destination.containerPath {
-                    FileBrowserView(
-                        containerPath: destination.containerPath,
-                        title: destination.title,
-                        bundleID: destination.bundleID,
-                        filesTabSession: $tabSession
-                    )
-                } else {
-                    FileBrowserView(
-                        containerPath: destination.containerPath,
-                        startPath: destination.startPath,
-                        title: destination.title,
-                        bundleID: destination.bundleID,
-                        filesTabSession: $tabSession
-                    )
-                }
-            }
-        }
+            .compatFileBrowserDestination(tabSession: $tabSession)
     }
 
     private func navigationPath(for tabID: UUID) -> Binding<[FileBrowserDestination]> {
@@ -196,7 +191,7 @@ struct AppDataBrowserView: View {
                         title: "Compass",
                         bundleID: nil
                     )
-                    NavigationLink(value: workspaceDestination) {
+                    CompatFileBrowserLink(destination: workspaceDestination, filesTabSession: $tabSession) {
                         HStack(spacing: 10) {
                             AppRowIcon(systemName: "folder.fill")
                             VStack(alignment: .leading, spacing: 2) {
@@ -225,7 +220,7 @@ struct AppDataBrowserView: View {
                             title: app.displayName,
                             bundleID: app.bundleID
                         )
-                        NavigationLink(value: appDestination) {
+                        CompatFileBrowserLink(destination: appDestination, filesTabSession: $tabSession) {
                             appRow(app)
                         }
                         .contextMenu {
@@ -261,7 +256,7 @@ struct AppDataBrowserView: View {
                             bundleID: nil,
                             readOnly: true
                         )
-                        NavigationLink(value: destination) {
+                        CompatFileBrowserLink(destination: destination, filesTabSession: $tabSession) {
                             unidentifiedAppRow(app)
                         }
                         .contextMenu {
@@ -283,7 +278,7 @@ struct AppDataBrowserView: View {
         }
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 48)
-        .scrollDismissesKeyboard(.interactively)
+        .compatScrollDismissesKeyboardInteractively()
         .overlay {
             Group {
                 switch overlayState {

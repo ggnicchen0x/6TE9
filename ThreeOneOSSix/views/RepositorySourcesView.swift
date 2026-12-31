@@ -12,7 +12,7 @@ struct RepositorySourcesView: View {
     let onOpenLogs: () -> Void
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 if store.sources.isEmpty {
                     Section {
@@ -78,7 +78,7 @@ struct RepositorySourcesView: View {
             .sheet(isPresented: $showAddSource) {
                 AddRepositorySourceView()
             }
-            .navigationDestination(isPresented: $showSimulatedSourceDetail) {
+            .compatNavigationDestination(isPresented: $showSimulatedSourceDetail) {
                 if let sourceID = store.sources.first?.id {
                     RepositorySourceDetailView(sourceID: sourceID)
                 }
@@ -279,7 +279,7 @@ private struct RepositorySourceDetailView: View {
             }
 #endif
         }
-        .navigationDestination(isPresented: $showSimulatedPackageDetail) {
+        .compatNavigationDestination(isPresented: $showSimulatedPackageDetail) {
             if let record = records.first {
                 RepositoryPackageDetailView(record: record)
             }

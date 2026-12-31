@@ -106,7 +106,7 @@ struct SystemSettingsView: View {
             Button(language.text("systemsettings.apply")) {
                 riskAction = .apply
             }
-            .fontWeight(.semibold)
+            .compatFontWeight(.semibold)
             .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
             Button(role: .destructive) {
                 riskAction = .clear
@@ -155,7 +155,7 @@ struct SystemSettingsView: View {
             Button(language.text("systemsettings.asset_apply")) {
                 riskAction = .assetApply
             }
-            .fontWeight(.semibold)
+            .compatFontWeight(.semibold)
             .disabled(assetDraft.trimmingCharacters(in: .whitespaces).isEmpty)
             Button(role: .destructive) {
                 riskAction = .assetClear

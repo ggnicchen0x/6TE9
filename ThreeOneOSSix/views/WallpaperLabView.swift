@@ -30,7 +30,7 @@ struct WallpaperLabView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 accessSection
                 packagesSection
@@ -56,7 +56,7 @@ struct WallpaperLabView: View {
                 )
                 .ignoresSafeArea()
             }
-            .navigationDestination(isPresented: $showSimulatedPackageDetail) {
+            .compatNavigationDestination(isPresented: $showSimulatedPackageDetail) {
                 if let package = packages.first {
                     WallpaperPackageDetailView(
                         package: package,
@@ -495,7 +495,7 @@ private struct WallpaperPackageDetailView: View {
             Section {
                 Button(action: onApply) {
                     Text(language.text("wallpaper.install"))
-                        .fontWeight(.semibold)
+                        .compatFontWeight(.semibold)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
@@ -695,7 +695,7 @@ struct WallpaperResetSettingsView: View {
                             : "exclamationmark.triangle.fill"
                     )
                     .foregroundStyle(report.canInstall ? Color.green : Color.orange)
-                    LabeledContent(language.text("wallpaper.custom_count")) {
+                    CompatLabeledContent(language.text("wallpaper.custom_count")) {
                         Text("\(report.customDescriptorCount)")
                             .monospacedDigit()
                     }

@@ -47,12 +47,12 @@ struct WiFiShareView: View {
                         .foregroundStyle(.secondary)
                 }
             case .running(let port, let address):
-                LabeledContent(language.text("wifishare.address")) {
+                CompatLabeledContent(language.text("wifishare.address")) {
                     Text("http://\(address):\(port)")
                         .font(.footnote.monospaced())
                         .textSelection(.enabled)
                 }
-                LabeledContent(language.text("wifishare.connections")) {
+                CompatLabeledContent(language.text("wifishare.connections")) {
                     Text("\(server.activeConnections)")
                         .font(.footnote.monospaced())
                 }
@@ -71,17 +71,17 @@ struct WiFiShareView: View {
     @ViewBuilder
     private var connectionSection: some View {
         Section {
-            LabeledContent(language.text("wifishare.user")) {
+            CompatLabeledContent(language.text("wifishare.user")) {
                 Text(WiFiSharePolicy.username)
                     .font(.footnote.monospaced())
                     .textSelection(.enabled)
             }
-            LabeledContent(language.text("wifishare.pin")) {
+            CompatLabeledContent(language.text("wifishare.pin")) {
                 Text(server.pin.isEmpty ? "——————" : server.pin)
                     .font(.title3.monospaced())
                     .textSelection(.enabled)
             }
-            LabeledContent(language.text("wifishare.folder")) {
+            CompatLabeledContent(language.text("wifishare.folder")) {
                 Text(server.rootURL.lastPathComponent)
                     .font(.footnote.monospaced())
             }

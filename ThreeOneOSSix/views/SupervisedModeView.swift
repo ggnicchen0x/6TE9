@@ -19,7 +19,7 @@ struct SupervisedModeView: View {
         List {
             BackendNoticeBanner(unavailableKey: "backend.notice.supervised")
             Section {
-                LabeledContent(language.text("supervised.state")) {
+                CompatLabeledContent(language.text("supervised.state")) {
                     Text(stateText)
                         .foregroundStyle(isSupervised == true ? AppTheme.accent : .secondary)
                         .font(.headline.monospacedDigit())

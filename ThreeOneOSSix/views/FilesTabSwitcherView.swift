@@ -9,7 +9,7 @@ struct FilesTabSwitcherView: View {
     @State private var renameText = ""
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 // Official 3105 2.0 order: the Favorites section is part of
                 // the file tab page itself and comes first; the open tabs

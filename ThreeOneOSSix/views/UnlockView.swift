@@ -32,15 +32,15 @@ struct UnlockView: View {
 
     private var backendSection: some View {
         Section {
-            LabeledContent(language.text("unlock.backend")) {
+            CompatLabeledContent(language.text("unlock.backend")) {
                 Text(SandboxAccess.backend.displayName)
                     .font(.footnote.monospaced())
             }
-            LabeledContent(language.text("unlock.os")) {
+            CompatLabeledContent(language.text("unlock.os")) {
                 Text("iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))")
                     .font(.footnote.monospaced())
             }
-            LabeledContent(language.text("unlock.primary_route")) {
+            CompatLabeledContent(language.text("unlock.primary_route")) {
                 Text(RouteNoticeBuilder.shortRouteModeText(language: language))
                     .font(.footnote)
                     .multilineTextAlignment(.trailing)
@@ -73,25 +73,25 @@ struct UnlockView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             case .success(let method):
-                LabeledContent(language.text("unlock.result")) {
+                CompatLabeledContent(language.text("unlock.result")) {
                     Label(method, systemImage: "checkmark.seal.fill")
                         .font(.footnote)
                         .foregroundStyle(.green)
                 }
                 if let duration = KernelExploit.lastDuration {
-                    LabeledContent(language.text("unlock.duration")) {
+                    CompatLabeledContent(language.text("unlock.duration")) {
                         Text(String(format: "%.1fs", duration))
                             .font(.footnote.monospaced())
                     }
                 }
             case .failed(let method, let code):
-                LabeledContent(language.text("unlock.result")) {
+                CompatLabeledContent(language.text("unlock.result")) {
                     Label("\(method) (\(code))", systemImage: "xmark.octagon.fill")
                         .font(.footnote)
                         .foregroundStyle(.orange)
                 }
                 if let duration = KernelExploit.lastDuration {
-                    LabeledContent(language.text("unlock.duration")) {
+                    CompatLabeledContent(language.text("unlock.duration")) {
                         Text(String(format: "%.1fs", duration))
                             .font(.footnote.monospaced())
                     }

@@ -149,7 +149,7 @@ struct ByteLoginView: View {
                 Text("LICENSE KEY")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.white.opacity(0.4))
-                    .tracking(1.5)
+                    .compatTracking(1.5)
 
                 HStack(spacing: 12) {
                     Image(systemName: "key.fill")

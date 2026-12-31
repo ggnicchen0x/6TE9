@@ -138,7 +138,7 @@ struct ScanProgressSheet: View {
             }
         }
         .padding(24)
-        .presentationDetents([.medium])
+        .compatPresentationDetentsMedium()
         .interactiveDismissDisabled()
     }
 }

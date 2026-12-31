@@ -339,17 +339,17 @@ struct BackupDetailView: View {
     var body: some View {
         List {
             Section {
-                LabeledContent(language.text("backup.detail.feature"),
+                CompatLabeledContent(language.text("backup.detail.feature"),
                               value: language.text("backup.feature.\(record.feature.rawValue)"))
-                LabeledContent(language.text("backup.detail.kind"),
+                CompatLabeledContent(language.text("backup.detail.kind"),
                               value: language.text("backup.kind.\(record.kind.rawValue)"))
-                LabeledContent(language.text("backup.detail.created"),
+                CompatLabeledContent(language.text("backup.detail.created"),
                               value: record.createdAt.formatted(date: .abbreviated, time: .standard))
-                LabeledContent(language.text("backup.detail.size"),
+                CompatLabeledContent(language.text("backup.detail.size"),
                               value: ByteCountFormatter.string(fromByteCount: record.byteCount, countStyle: .file))
             }
             Section {
-                ShareLink(item: record.payloadURL(rootURL: BackupCenter.shared.rootURL)) {
+                CompatShareLink(item: record.payloadURL(rootURL: BackupCenter.shared.rootURL)) {
                     Label(language.text("backup.export"), systemImage: "square.and.arrow.up")
                 }
             }

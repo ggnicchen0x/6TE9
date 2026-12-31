@@ -10,7 +10,7 @@ struct RepositoryHomeView: View {
     let onOpenLogs: () -> Void
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 28) {
                     if feed.isEmpty {
@@ -40,9 +40,6 @@ struct RepositoryHomeView: View {
                     onOpenSettings: onOpenSettings,
                     onOpenLogs: onOpenLogs
                 )
-            }
-            .navigationDestination(for: RepositoryPackageRecord.self) { record in
-                RepositoryPackageDetailView(record: record)
             }
             .onAppear {
                 store.refreshAllIfNeeded()
@@ -87,7 +84,9 @@ struct RepositoryHomeView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: featuredCardSpacing) {
                         ForEach(Array(feed.prefix(featuredPackageCount))) { record in
-                            NavigationLink(value: record) {
+                            NavigationLink {
+                                RepositoryPackageDetailView(record: record)
+                            } label: {
                                 RepositoryFeaturedCard(
                                     record: record,
                                     width: cardWidth,
@@ -115,7 +114,9 @@ struct RepositoryHomeView: View {
                         Array(remaining.enumerated()),
                         id: \.element.id
                     ) { index, record in
-                        NavigationLink(value: record) {
+                        NavigationLink {
+                            RepositoryPackageDetailView(record: record)
+                        } label: {
                             HStack(spacing: 12) {
                                 RepositoryPackageRow(record: record)
                                 Spacer(minLength: 8)
@@ -236,7 +237,7 @@ struct RepositoryNewView: View {
     let onOpenLogs: () -> Void
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 if packages.isEmpty {
                     Section {
@@ -245,7 +246,9 @@ struct RepositoryNewView: View {
                 } else {
                     Section {
                         ForEach(packages) { record in
-                            NavigationLink(value: record) {
+                            NavigationLink {
+                                RepositoryPackageDetailView(record: record)
+                            } label: {
                                 RepositoryNewPackageRow(record: record)
                             }
                         }
@@ -262,10 +265,7 @@ struct RepositoryNewView: View {
                     onOpenLogs: onOpenLogs
                 )
             }
-            .navigationDestination(for: RepositoryPackageRecord.self) { record in
-                RepositoryPackageDetailView(record: record)
-            }
-            .navigationDestination(isPresented: $showSimulatedPackageDetail) {
+            .compatNavigationDestination(isPresented: $showSimulatedPackageDetail) {
                 if let record = packages.first {
                     RepositoryPackageDetailView(record: record)
                 }
@@ -368,7 +368,7 @@ struct RepositorySearchView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             VStack(spacing: 0) {
                 AppSearchField(
                     text: $searchText,
@@ -389,7 +389,9 @@ struct RepositorySearchView: View {
                             Int64(results.count)
                         )) {
                             ForEach(results) { record in
-                                NavigationLink(value: record) {
+                                NavigationLink {
+                                    RepositoryPackageDetailView(record: record)
+                                } label: {
                                     RepositoryPackageRow(record: record)
                                 }
                             }
@@ -397,7 +399,7 @@ struct RepositorySearchView: View {
                     }
                 }
                 .listStyle(.insetGrouped)
-                .scrollDismissesKeyboard(.interactively)
+                .compatScrollDismissesKeyboardInteractively()
                 .refreshable {
                     await store.refreshAllAndWait()
                 }
@@ -410,9 +412,6 @@ struct RepositorySearchView: View {
                     onOpenSettings: onOpenSettings,
                     onOpenLogs: onOpenLogs
                 )
-            }
-            .navigationDestination(for: RepositoryPackageRecord.self) { record in
-                RepositoryPackageDetailView(record: record)
             }
             .onAppear {
                 store.refreshAllIfNeeded()

@@ -1,5 +1,4 @@
 import SwiftUI
-import PhotosUI
 
 private let cardFill = AppTheme.cardFill
 
@@ -15,7 +14,6 @@ struct FFAccountView: View {
     @State private var showNamePrompt = false
     @State private var nameInput = ""
     @State private var profileImage: UIImage? = ByteAuthService.shared.profileImage
-    @State private var selectedPhoto: PhotosPickerItem?
     @State private var showPhotoPicker = false
     @State private var glowRotation: Double = 0
     @State private var remainingText: String = ""
@@ -29,7 +27,7 @@ struct FFAccountView: View {
     let onLaunchGame: () -> Void
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
                     if isLoggedIn {
@@ -51,8 +49,7 @@ struct FFAccountView: View {
             .background(AppTheme.pageBackground)
             .navigationTitle(language.text("account.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarBackground(Color(white: 0.06), for: .navigationBar)
+            .compatNavigationBarDark()
             .opacity(entranceShown ? 1 : 0)
             .offset(y: entranceShown ? 0 : 10)
             .onAppear {
@@ -319,19 +316,13 @@ struct FFAccountView: View {
                 }
             }
             .buttonStyle(.plain)
-            .photosPicker(isPresented: $showPhotoPicker, selection: $selectedPhoto, matching: .images)
-            .onChange(of: selectedPhoto) { newItem in
-                guard let newItem else { return }
-                Task {
-                    if let data = try? await newItem.loadTransferable(type: Data.self),
-                       let img = UIImage(data: data) {
-                        let cropped = cropToSquare(img)
-                        ByteAuthService.shared.setProfileImage(cropped)
-                        await MainActor.run {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                profileImage = cropped
-                            }
-                        }
+            .sheet(isPresented: $showPhotoPicker) {
+                CompatPhotoPickerSheet { data in
+                    guard let data, let img = UIImage(data: data) else { return }
+                    let cropped = cropToSquare(img)
+                    ByteAuthService.shared.setProfileImage(cropped)
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        profileImage = cropped
                     }
                 }
             }
@@ -604,7 +595,7 @@ struct FFAccountView: View {
                 Text(language.text("account.license_key_label"))
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(Color(white: 0.4))
-                    .tracking(1.2)
+                    .compatTracking(1.2)
 
                 HStack(spacing: 12) {
                     Image(systemName: "key.fill")
@@ -693,7 +684,7 @@ struct FFAccountView: View {
                 .font(.caption.weight(.medium))
                 .textCase(.uppercase)
                 .foregroundStyle(Color(white: 0.45))
-                .tracking(0.5)
+                .compatTracking(0.5)
         }
         .padding(.bottom, 4)
     }

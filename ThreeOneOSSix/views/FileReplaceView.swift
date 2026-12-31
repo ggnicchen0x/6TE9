@@ -120,7 +120,7 @@ struct FileReplaceView: View {
             // localized reason, so a standing banner would be noise.
 
             if let selectedApp {
-                LabeledContent(language.text("filereplace.target_app")) {
+                CompatLabeledContent(language.text("filereplace.target_app")) {
                     Text(selectedApp.displayName)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -270,7 +270,7 @@ struct FileReplaceView: View {
     private var replacementSection: some View {
         Section {
             if let replacementData {
-                LabeledContent(language.text("filereplace.replacement")) {
+                CompatLabeledContent(language.text("filereplace.replacement")) {
                     Text("\(replacementName) · \(ByteCountFormatter.string(fromByteCount: Int64(replacementData.count), countStyle: .file))")
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -648,7 +648,7 @@ private struct ManualPathSheet: View {
     let onPick: (String, String, String) -> Void
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 Section(language.text("filereplace.manual_path")) {
                     TextField("/var/mobile/Containers/Data/Application/…/Documents/file", text: $pathText)
@@ -928,7 +928,7 @@ struct SavePresetSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 Section(language.text("filereplace.save_preset")) {
                     TextField(language.text("filereplace.preset_name"), text: $nameText)

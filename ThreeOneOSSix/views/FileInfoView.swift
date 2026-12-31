@@ -39,7 +39,7 @@ struct FileInfoView: View {
             } else {
                 Section(language.text("fileinfo.section.general")) {
                     ForEach(values) { row in
-                        LabeledContent(row.title) {
+                        CompatLabeledContent(row.title) {
                             Text(row.value)
                                 .font(.footnote.monospaced())
                                 .textSelection(.enabled)
@@ -68,7 +68,7 @@ struct FileInfoView: View {
     @ViewBuilder
     private func permissionSection(mode: Int) -> some View {
         Section {
-            LabeledContent(language.text("fileinfo.permissions")) {
+            CompatLabeledContent(language.text("fileinfo.permissions")) {
                 HStack(spacing: 8) {
                     Text(PermissionPolicy.octalString(mode))
                     Text(PermissionPolicy.symbolicString(mode))

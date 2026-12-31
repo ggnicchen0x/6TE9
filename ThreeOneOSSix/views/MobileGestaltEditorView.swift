@@ -58,7 +58,7 @@ struct MobileGestaltEditorView: View {
                         .textInputAutocapitalization(.never)
                     TextField(language.text("gestalt.subtype"), text: $deviceSubtype)
                         .keyboardType(.numberPad)
-                    LabeledContent(language.text("gestalt.product_type"), value: productType)
+                    CompatLabeledContent(language.text("gestalt.product_type"), value: productType)
                 }
 
                 Section(language.text("gestalt.section.features")) {
@@ -81,7 +81,7 @@ struct MobileGestaltEditorView: View {
                         Button(language.text("gestalt.island.apply")) {
                             applyIslandLayout()
                         }
-                        .fontWeight(.semibold)
+                        .compatFontWeight(.semibold)
                     }
                     Button(role: .destructive) {
                         restoreIslandLayout()

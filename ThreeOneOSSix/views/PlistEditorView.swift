@@ -531,7 +531,7 @@ struct PlistValueEditor: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 Section(language.text("plist.value")) {
                     Picker(language.text("plist.type"), selection: $type) {

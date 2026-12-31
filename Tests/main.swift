@@ -158,7 +158,10 @@ expect(ExploitSupportPolicy.isSupported(major: 27, minor: 3, patch: 0, build: "2
 expect(ExploitSupportPolicy.isSupported(major: 27, minor: 3, patch: 0, build: "24C69"), "27.3 RC supported via hotd0g")
 expectFalse(ExploitSupportPolicy.isSupported(major: 27, minor: 3, patch: 0, build: "any"), "27.3 unknown build unsupported")
 expectFalse(ExploitSupportPolicy.isSupported(major: 28, minor: 0, patch: 0, build: "any"), "28.0 unsupported")
-expectFalse(ExploitSupportPolicy.isSupported(major: 16, minor: 7, patch: 0, build: "any"), "16.x unsupported")
+expectFalse(ExploitSupportPolicy.isSupported(major: 14, minor: 8, patch: 0, build: "any"), "14.x unsupported")
+expect(ExploitSupportPolicy.isSupported(major: 15, minor: 8, patch: 8, build: "19H394"), "15.8.8 supported via hotd0g")
+expect(ExploitSupportPolicy.isSupported(major: 16, minor: 4, patch: 1, build: "20E252"), "16.4.1 supported via hotd0g")
+expect(ExploitSupportPolicy.hotD0gRoutePlan(category: "containers").contains("bookmark"), "containers route includes plain bookmark fallback")
 
 // MARK: - App data browser regression checks
 

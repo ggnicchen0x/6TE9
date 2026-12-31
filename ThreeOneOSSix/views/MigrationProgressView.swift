@@ -17,14 +17,14 @@ struct MigrationProgressView: View {
         List {
             if let receipt = taskCenter.activeReceipt {
                 Section {
-                    LabeledContent(language.text("migration.progress.state"),
+                    CompatLabeledContent(language.text("migration.progress.state"),
                                    value: stateText(receipt.state))
-                    LabeledContent(language.text("migration.progress.files"),
+                    CompatLabeledContent(language.text("migration.progress.files"),
                                    value: "\(receipt.completedFiles) / \(receipt.plan.fileCount)")
-                    LabeledContent(language.text("migration.progress.bytes"),
+                    CompatLabeledContent(language.text("migration.progress.bytes"),
                                    value: ByteCountFormatter.string(fromByteCount: receipt.completedBytes, countStyle: .file))
                     if let eta = etaSeconds(receipt) {
-                        LabeledContent(language.text("migration.progress.eta"),
+                        CompatLabeledContent(language.text("migration.progress.eta"),
                                        value: etaText(eta))
                     }
                     if receipt.pendingExchange {

@@ -17,9 +17,9 @@ struct SandboxDiagnosticsView: View {
     var body: some View {
         List {
             Section(language.text("sandbox.diag.section_backend")) {
-                LabeledContent(language.text("settings.access_backend"), value: SandboxAccess.backend.displayName)
-                LabeledContent(language.text("settings.app_group"), value: SandboxAccess.appGroup ?? "(none)")
-                LabeledContent(
+                CompatLabeledContent(language.text("settings.access_backend"), value: SandboxAccess.backend.displayName)
+                CompatLabeledContent(language.text("settings.app_group"), value: SandboxAccess.appGroup ?? "(none)")
+                CompatLabeledContent(
                     language.text("sandbox.diag.probe_state"),
                     value: probeResult.map { $0 ? "OK" : "FAILED" } ?? language.text("sandbox.diag.probe_not_run")
                 )

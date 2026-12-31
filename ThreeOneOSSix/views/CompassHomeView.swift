@@ -37,7 +37,7 @@ struct CompassHomeView: View {
     let onOpenLogs: () -> Void
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
                     if let msg = appState.maintenanceMessage {
@@ -72,8 +72,7 @@ struct CompassHomeView: View {
             .navigationTitle("Home")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { }
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarBackground(Color(white: 0.06), for: .navigationBar)
+            .compatNavigationBarDark()
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     HStack(spacing: 12) {

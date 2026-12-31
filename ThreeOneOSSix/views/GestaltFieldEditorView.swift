@@ -97,7 +97,7 @@ struct GestaltFieldEditorView: View {
 
     private var summarySection: some View {
         Section {
-            LabeledContent(language.text("gestalt.field.count")) {
+            CompatLabeledContent(language.text("gestalt.field.count")) {
                 Text("\(entries.count)").monospacedDigit()
             }
         } header: {
@@ -418,7 +418,7 @@ struct GestaltFieldEditSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 Section(language.text("gestalt.field.edit_key")) {
                     TextField("h63QSdBCiT/z0WU6rdQv6Q", text: $keyText)

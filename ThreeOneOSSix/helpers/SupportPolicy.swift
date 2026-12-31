@@ -242,14 +242,21 @@ enum ExploitSupportPolicy {
         "\(verifiedIOS27BuildGatedRange) · \(verifiedIOS27Builds.joined(separator: ", ")) / \(verifiedIOS27HotD0gRange) · \(verifiedIOS27HotD0gBuilds.joined(separator: ", "))"
     }
 
-    /// Route policy (boundary confirmed by operator): iOS ≤ 27.3 beta 1 uses
-    /// legacy worse_query as primary with hotd0g as automatic fallback; above
-    /// 27.3 beta 1 (27.3 beta 2 / RC / final and later 27.x) hotd0g is primary
-    /// because Apple patched worse_query mid-cycle. hotd0g's own runtime
-    /// open/write probe still decides real usability and fails closed; empty
-    /// or malformed build strings always return false.
+    /// Route policy (boundary confirmed by operator):
+    /// - iOS 15–16: `hotd0g` is primary (plain-bookmark route works without a
+    ///   FileProvider carrier; PhotosFileProvider traversal is tried first when
+    ///   a carrier exists).
+    /// - iOS ≤ 27.3 beta 1: legacy worse_query as primary with hotd0g fallback.
+    /// - Above 27.3 beta 1 (27.3 beta 2 / RC / final and later 27.x): hotd0g is
+    ///   primary because Apple patched worse_query mid-cycle.
+    /// hotd0g's own runtime open/write probe still decides real usability and
+    /// fails closed; empty or malformed build strings always return false on 27.3+.
     static func supportsHotD0g(major: Int, minor: Int, patch: Int, build: String = "") -> Bool {
-        guard major == 27, minor >= 3, minor >= 0, patch >= 0 else { return false }
+        guard minor >= 0, patch >= 0 else { return false }
+        if major == 15 || major == 16 {
+            return true
+        }
+        guard major == 27, minor >= 3 else { return false }
         // Beta 1 (24C5037i) stays on its verified worse_query route.
         guard !verifiedIOS27Builds.contains(build) else { return false }
         if minor == 3, patch == 0 {
@@ -363,8 +370,8 @@ enum ExploitSupportPolicy {
     static func hotD0gRoutePlan(category: String) -> [String] {
         switch category {
         case "library": return ["local-swap"]
-        case "containers": return ["photos"]
-        case "media": return ["photos"]
+        case "containers": return ["photos", "bookmark"]
+        case "media": return ["photos", "bookmark"]
         default: return ["local-swap", "bookmark", "fid"]
         }
     }

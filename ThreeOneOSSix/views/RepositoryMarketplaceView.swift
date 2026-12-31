@@ -21,7 +21,7 @@ struct LegacyRepositoryExploreView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 builtInToolsSection
 
@@ -65,9 +65,6 @@ struct LegacyRepositoryExploreView: View {
                 case .wallpaper:
                     WallpaperLabView()
                 }
-            }
-            .navigationDestination(for: RepositoryPackageRecord.self) { record in
-                RepositoryPackageDetailView(record: record)
             }
         }
     }
@@ -164,7 +161,9 @@ struct LegacyRepositoryExploreView: View {
     ) -> some View {
         Section(language.text(titleKey)) {
             ForEach(packages) { record in
-                NavigationLink(value: record) {
+                NavigationLink {
+                    RepositoryPackageDetailView(record: record)
+                } label: {
                     RepositoryPackageRow(record: record)
                 }
             }
@@ -188,7 +187,7 @@ struct LegacyRepositorySourcesView: View {
     let onOpenLogs: () -> Void
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 if store.sources.isEmpty {
                     Section {
@@ -971,7 +970,7 @@ struct AddRepositorySourceView: View {
     @State private var sourceURL = ""
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 Section {
                     TextField(
@@ -998,7 +997,7 @@ struct AddRepositorySourceView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(language.text("repository.add"), action: add)
-                        .fontWeight(.semibold)
+                        .compatFontWeight(.semibold)
                         .disabled(sourceURL.trimmingCharacters(
                             in: .whitespacesAndNewlines
                         ).isEmpty)

@@ -21,19 +21,19 @@ struct MigrationPreviewView: View {
     var body: some View {
         List {
             Section {
-                LabeledContent(language.text("migration.preview.source"),
+                CompatLabeledContent(language.text("migration.preview.source"),
                                value: "\(flow.source.displayName)")
-                LabeledContent(language.text("migration.preview.target"),
+                CompatLabeledContent(language.text("migration.preview.target"),
                                value: "\(flow.target.displayName)")
-                LabeledContent(language.text("migration.preview.mode"),
+                CompatLabeledContent(language.text("migration.preview.mode"),
                                value: language.text("migration.mode.\(mode.rawValue)"))
                 if let bytes = totalBytes, let files = fileCount {
-                    LabeledContent(language.text("migration.preview.files"),
+                    CompatLabeledContent(language.text("migration.preview.files"),
                                    value: language.text("migration.preview.files_value", Int64(files)))
-                    LabeledContent(language.text("migration.preview.bytes"),
+                    CompatLabeledContent(language.text("migration.preview.bytes"),
                                    value: ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
                 } else {
-                    LabeledContent(language.text("migration.preview.measuring")) {
+                    CompatLabeledContent(language.text("migration.preview.measuring")) {
                         ProgressView().controlSize(.small)
                     }
                 }
@@ -72,7 +72,7 @@ struct MigrationPreviewView: View {
                     onConfirm(mode)
                 } label: {
                     Text(language.text("migration.preview.continue"))
-                        .fontWeight(.semibold)
+                        .compatFontWeight(.semibold)
                         .frame(maxWidth: .infinity)
                 }
                 .disabled(!appsQuit || !intentConfirmed)

@@ -92,7 +92,7 @@ struct PatchProjectsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             VStack(spacing: 0) {
                 AppSearchField(
                     text: $searchText,
@@ -287,7 +287,7 @@ struct PatchProjectsView: View {
                 }
 #endif
             }
-            .navigationDestination(isPresented: $showSimulatedWallpaperDetail) {
+            .compatNavigationDestination(isPresented: $showSimulatedWallpaperDetail) {
                 if let package = wallpaperPackages.first {
                     InstalledWallpaperPackageDetailView(
                         package: package,
@@ -593,7 +593,7 @@ struct PatchUnlockView: View {
     @State private var password = ""
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 Section {
                     SecureField(language.text("patch.password"), text: $password)
@@ -739,10 +739,10 @@ private struct PatchProjectDetailView: View {
                                     .foregroundStyle(AppTheme.accent)
                             }
                         }
-                        LabeledContent(language.text("patch.files")) {
+                        CompatLabeledContent(language.text("patch.files")) {
                             Text("\(project.rules.count)")
                         }
-                        LabeledContent(language.text("patch.folders")) {
+                        CompatLabeledContent(language.text("patch.folders")) {
                             Text("\(project.directories.count)")
                         }
                         if let workspaceURL = item.workspaceURL {

@@ -75,7 +75,7 @@ struct CleanerView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             VStack(spacing: 0) {
                 AppSearchField(
                     text: $searchText,
@@ -88,7 +88,7 @@ struct CleanerView: View {
             }
             .navigationTitle(language.text("cleaner.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .scrollDismissesKeyboard(.interactively)
+            .compatScrollDismissesKeyboardInteractively()
             .toolbar { toolbarContent }
             .alert(item: $activeAlert, content: alert(for:))
             .onAppear {
@@ -149,7 +149,7 @@ struct CleanerView: View {
     private var crashLogSection: some View {
         Section {
             if let crashSummary {
-                LabeledContent(language.text("cleaner.crash.title")) {
+                CompatLabeledContent(language.text("cleaner.crash.title")) {
                     Text(language.text(
                         "cleaner.crash.summary",
                         Int64(crashSummary.fileCount),
@@ -199,16 +199,16 @@ struct CleanerView: View {
 
     private var summarySection: some View {
         Section {
-            LabeledContent(language.text("cleaner.available")) {
+            CompatLabeledContent(language.text("cleaner.available")) {
                 Text(sizeText(totalAvailableBytes))
                     .monospacedDigit()
             }
-            LabeledContent(language.text("cleaner.selected")) {
+            CompatLabeledContent(language.text("cleaner.selected")) {
                 Text(language.text("cleaner.selected_summary", Int64(selectedBundleIDs.count), sizeText(selectedBytes)))
                     .monospacedDigit()
             }
             if totalFreedBytes > 0 {
-                LabeledContent(language.text("cleaner.history_total")) {
+                CompatLabeledContent(language.text("cleaner.history_total")) {
                     Text(sizeText(totalFreedBytes))
                         .monospacedDigit()
                         .foregroundStyle(AppTheme.accent)
@@ -431,7 +431,7 @@ struct CleanerView: View {
                             : cleaningProgressText)
                         : language.text("cleaner.clean_button", sizeText(selectedBytes))
                 )
-                .fontWeight(.semibold)
+                .compatFontWeight(.semibold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             }

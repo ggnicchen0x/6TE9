@@ -160,7 +160,7 @@ struct NotificationSoundView: View {
     }
 
     private var addSheet: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 Section {
                     TextField(language.text("notification.sound.field_bundle"), text: $addBundleID)

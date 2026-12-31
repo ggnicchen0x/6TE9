@@ -88,7 +88,7 @@ struct FFCheatHubView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
                     gameCard
@@ -122,8 +122,7 @@ struct FFCheatHubView: View {
             )
             .navigationTitle(language.text("cheats.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarBackground(Color(white: 0.06), for: .navigationBar)
+            .compatNavigationBarDark()
             .opacity(entranceShown ? 1 : 0)
             .offset(y: entranceShown ? 0 : 10)
             .onAppear {
