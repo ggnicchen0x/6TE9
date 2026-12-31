@@ -1033,7 +1033,7 @@ struct AppUtilityToolbar: ToolbarContent {
                 Button(action: onOpenLogs) {
                     Label(
                         language.text("accessibility.open_logs"),
-                        systemImage: "apple.terminal"
+                        systemImage: CompatSymbol.terminal
                     )
                 }
             } label: {

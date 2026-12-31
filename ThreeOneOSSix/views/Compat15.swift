@@ -330,3 +330,15 @@ struct CompatFileBrowserLink<Label: View>: View {
         }
     }
 }
+
+enum CompatSymbol {
+    static var terminal: String {
+        if #available(iOS 17.0, *) { return "apple.terminal" }
+        return "terminal"
+    }
+
+    static var terminalFill: String {
+        if #available(iOS 17.0, *) { return "apple.terminal.fill" }
+        return "terminal.fill"
+    }
+}

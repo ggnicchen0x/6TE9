@@ -77,7 +77,7 @@ struct CompassHomeView: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     HStack(spacing: 12) {
                         Button { onOpenLogs() } label: {
-                            Image(systemName: "apple.terminal.fill")
+                            Image(systemName: CompatSymbol.terminalFill)
                                 .foregroundStyle(AppTheme.accent)
                         }
                         Button { onOpenSettings() } label: {
