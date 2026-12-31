@@ -146,7 +146,7 @@ struct DisplayAttributionSheet: View {
                     }
                 }
             }
-            .formStyle(.grouped)
+            .compatFormStyleGrouped()
             .tint(AppTheme.accent)
             .compatScrollContentBackgroundHidden()
             .background(AppTheme.pageBackground)

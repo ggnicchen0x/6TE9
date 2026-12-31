@@ -105,7 +105,7 @@ struct FileBrowserView: View {
         _currentPath = State(initialValue: containerPath)
     }
 
-    var body: some View {
+    private var browserContent: some View {
         VStack(spacing: 0) {
             AppSearchField(
                 text: $fileSearchText,
@@ -129,95 +129,104 @@ struct FileBrowserView: View {
             .environment(\.defaultMinListRowHeight, AppTheme.fileRowHeight)
             .compatScrollDismissesKeyboardInteractively()
             .overlay {
-                Group {
-                    switch overlayState {
-                    case .loading:
-                        ProgressView(language.text("browser.loading"))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    case .empty:
-                        fileEmptyView
-                    case .noResults:
-                        searchEmptyView
-                    case .none:
-                        EmptyView()
-                    }
-                }
-                .transition(.opacity)
-                .animation(interfaceAnimation, value: overlayState)
+                browserOverlay
             }
         }
+    }
+
+    private var browserOverlay: some View {
+        Group {
+            switch overlayState {
+            case .loading:
+                ProgressView(language.text("browser.loading"))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .empty:
+                fileEmptyView
+            case .noResults:
+                searchEmptyView
+            case .none:
+                EmptyView()
+            }
+        }
+        .transition(.opacity)
+        .animation(interfaceAnimation, value: overlayState)
+    }
+
+    @ToolbarContentBuilder
+    private var browserTrailingToolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .navigationBarTrailing) {
+            if let filesTabSession {
+                FilesTabToolbarButton(session: filesTabSession)
+            }
+            sortMenu
+            if !readOnly {
+                Button(isSelecting
+                       ? language.text("common.cancel")
+                       : language.text("browser.select")) {
+                    toggleSelectionMode()
+                }
+                .disabled(activityText != nil || importSession != nil)
+                if isSelecting {
+                    Button(selectionActionTitle, action: toggleAllSelection)
+                        .disabled(entries.isEmpty)
+                } else {
+                    addEntryMenu
+                }
+            }
+        }
+    }
+
+    private var addEntryMenu: some View {
+        Menu {
+            if let payload = fileOperationCoordinator.payload {
+                Button {
+                    beginPaste(payload)
+                } label: {
+                    Label(
+                        language.text("browser.paste_count", Int64(payload.itemCount)),
+                        systemImage: "doc.on.clipboard"
+                    )
+                }
+                Button(role: .destructive) {
+                    fileOperationCoordinator.clear()
+                } label: {
+                    Label(language.text("browser.clear_clipboard"), systemImage: "xmark")
+                }
+                Divider()
+            }
+            Button {
+                requestImportPicker()
+            } label: {
+                Label(
+                    language.text("browser.import_files"),
+                    systemImage: "square.and.arrow.down"
+                )
+            }
+            Divider()
+            Button {
+                presentNamePrompt(.createFile)
+            } label: {
+                Label(language.text("browser.new_file"), systemImage: "doc.badge.plus")
+            }
+            Button {
+                presentNamePrompt(.createFolder)
+            } label: {
+                Label(language.text("browser.new_folder"), systemImage: "folder.badge.plus")
+            }
+        } label: {
+            Image(systemName: "plus")
+        }
+        .disabled(activityText != nil || importSession != nil || transferSession != nil)
+        .accessibilityLabel(language.text("browser.add"))
+    }
+
+    var body: some View {
+        browserContent
         .navigationTitle(currentPath == containerPath ? title : (currentPath as NSString).lastPathComponent)
         .navigationBarTitleDisplayMode(.inline)
         .compatFileBrowserDestination(tabSession: filesTabSession)
         .toolbar {
-            if let filesTabSession {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    FilesTabToolbarButton(session: filesTabSession)
-                }
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                sortMenu
-            }
-            if !readOnly {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(isSelecting
-                           ? language.text("common.cancel")
-                           : language.text("browser.select")) {
-                        toggleSelectionMode()
-                    }
-                    .disabled(activityText != nil || importSession != nil)
-                }
-            }
-            if !readOnly {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    if isSelecting {
-                        Button(selectionActionTitle, action: toggleAllSelection)
-                            .disabled(entries.isEmpty)
-                    } else {
-                        Menu {
-                        if let payload = fileOperationCoordinator.payload {
-                            Button {
-                                beginPaste(payload)
-                            } label: {
-                                Label(
-                                    language.text("browser.paste_count", Int64(payload.itemCount)),
-                                    systemImage: "doc.on.clipboard"
-                                )
-                            }
-                            Button(role: .destructive) {
-                                fileOperationCoordinator.clear()
-                            } label: {
-                                Label(language.text("browser.clear_clipboard"), systemImage: "xmark")
-                            }
-                            Divider()
-                        }
-                        Button {
-                            requestImportPicker()
-                        } label: {
-                            Label(
-                                language.text("browser.import_files"),
-                                systemImage: "square.and.arrow.down"
-                            )
-                        }
-                        Divider()
-                        Button {
-                            presentNamePrompt(.createFile)
-                        } label: {
-                            Label(language.text("browser.new_file"), systemImage: "doc.badge.plus")
-                        }
-                        Button {
-                            presentNamePrompt(.createFolder)
-                        } label: {
-                            Label(language.text("browser.new_folder"), systemImage: "folder.badge.plus")
-                        }
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .disabled(activityText != nil || importSession != nil || transferSession != nil)
-                    .accessibilityLabel(language.text("browser.add"))
-                }
-            }
-            }
+            browserTrailingToolbar
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !readOnly, isSelecting {

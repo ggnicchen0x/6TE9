@@ -414,16 +414,14 @@ struct PlistContainerView: View {
         .listStyle(.insetGrouped)
         .navigationTitle(path.isEmpty ? language.text("plist.title") : language.text("plist.container"))
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
                 Button {
                     newKey = ""
                     showAdd = true
                 } label: {
                     Image(systemName: "plus")
                 }
-            }
-            if path.isEmpty {
-                ToolbarItem(placement: .navigationBarTrailing) {
+                if path.isEmpty {
                     Button {
                         onSave()
                     } label: {

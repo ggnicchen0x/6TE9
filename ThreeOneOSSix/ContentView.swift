@@ -165,38 +165,43 @@ struct ContentView: View {
         }
     }
 
+    @ViewBuilder
     private var regularLayout: some View {
-        NavigationSplitView {
-            List {
-                ForEach(featureVisibility.visibleSections) { section in
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.18)) {
-                            tabNavigation.select(section.rawValue)
+        if #available(iOS 16.0, *) {
+            NavigationSplitView {
+                List {
+                    ForEach(featureVisibility.visibleSections) { section in
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.18)) {
+                                tabNavigation.select(section.rawValue)
+                            }
+                        } label: {
+                            Label(language.text(section.titleKey), systemImage: section.systemImage)
+                                .fontWeight(section.rawValue == tabNavigation.selectedTab ? .semibold : .regular)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
-                    } label: {
-                        Label(language.text(section.titleKey), systemImage: section.systemImage)
-                            .fontWeight(section.rawValue == tabNavigation.selectedTab ? .semibold : .regular)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .listRowBackground(
+                            section.rawValue == tabNavigation.selectedTab
+                                ? AppTheme.accent.opacity(0.14)
+                                : Color.clear
+                        )
+                        .accessibilityAddTraits(
+                            section.rawValue == tabNavigation.selectedTab ? .isSelected : []
+                        )
                     }
-                    .buttonStyle(.plain)
-                    .listRowBackground(
-                        section.rawValue == tabNavigation.selectedTab
-                            ? AppTheme.accent.opacity(0.14)
-                            : Color.clear
-                    )
-                    .accessibilityAddTraits(
-                        section.rawValue == tabNavigation.selectedTab ? .isSelected : []
-                    )
                 }
+                .navigationTitle("Compass")
+                .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 300)
+            } detail: {
+                sectionContent(selectedVisibleSection)
+                    .id(selectedVisibleSection.rawValue)
             }
-            .navigationTitle("Compass")
-            .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 300)
-        } detail: {
-            sectionContent(selectedVisibleSection)
-                .id(selectedVisibleSection.rawValue)
+            .navigationSplitViewStyle(.balanced)
+        } else {
+            compactLayout
         }
-        .navigationSplitViewStyle(.balanced)
     }
 
     @ViewBuilder

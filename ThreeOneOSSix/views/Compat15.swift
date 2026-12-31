@@ -233,6 +233,24 @@ extension View {
     }
 
     @ViewBuilder
+    func compatFormStyleGrouped() -> some View {
+        if #available(iOS 16.0, *) {
+            self.formStyle(.grouped)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func compatScrollIndicatorsHidden() -> some View {
+        if #available(iOS 16.0, *) {
+            self.scrollIndicators(.hidden)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
     func compatNavigationDestination<Destination: View>(
         isPresented: Binding<Bool>,
         @ViewBuilder destination: @escaping () -> Destination
